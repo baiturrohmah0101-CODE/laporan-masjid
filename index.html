@@ -592,10 +592,10 @@ var Logic = (function () {
     return berawalan(r, '(isrun)') || REKAP_ISRUN.some(function (g) { return g.items.some(function (it) { return norm(it.rincian) === norm(r.rincian); }); });
   }
 
-  /* Salinan baris tanpa nama penyetor (rekap per nama hanya ada di spreadsheet). */
-  function tanpaPenyetor(r, tanda) {
+  /* Salinan baris dengan tanda jumlah; data asli tidak diubah. */
+  function salinBaris(r, tanda) {
     var hasil = {};
-    Object.keys(r).forEach(function (k) { if (k !== 'penyetor') hasil[k] = r[k]; });
+    Object.keys(r).forEach(function (k) { hasil[k] = r[k]; });
     hasil.jumlah = tanda * r.jumlah;
     return hasil;
   }
@@ -603,7 +603,7 @@ var Logic = (function () {
   function isrun(d, mulai, akhir) {
     var pilih = function (arr, syarat, tanda) {
       return arr.filter(function (r) { return aktif(r) && antara(r.tanggal, mulai, akhir) && syarat(r); })
-        .map(function (r) { return tanpaPenyetor(r, tanda || 1); });
+        .map(function (r) { return salinBaris(r, tanda || 1); });
     };
     var diKas = function (r) { return r.kas === KAS_ISRUN; };
     var k = {
@@ -1186,6 +1186,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
     var r = rentang(), h = Logic.isrun(S.data, r.mulai, r.akhir);
     var pilihan = KELOMPOK_ISRUN.filter(function (g) { return g.id === S.isrun; })[0];
     var kolom = [kolTgl(), kolRincian(), kolMeta('Jenis Kas', 'kas')];
+    if (h.kelompok[S.isrun].some(function (x) { return x.penyetor; })) kolom.push(kolMeta('Penyetor', 'penyetor'));
     if (pilihan.periode) kolom.push(kolMeta('Bulan Setoran', 'periodeSetoran'));
     var pemilih = '<h2 class="judul-rincian">Rincian Transaksi <select id="pilih-isrun" aria-label="Kelompok transaksi ISRUN">' +
       KELOMPOK_ISRUN.map(function (g) {
