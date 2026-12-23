@@ -267,6 +267,14 @@ table.tiga-bulan td { vertical-align: middle; }
   .tr-kolom { order: var(--urutan); }
 }
 
+.kartu-rekap { margin-top: 14px; }
+.rekap-desa { margin: 0; padding: 0; list-style: none; counter-reset: pos; }
+.rekap-desa li { counter-increment: pos; display: flex; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); }
+.rekap-desa li:first-child { border-top: 0; }
+.rekap-desa li::before { content: counter(pos) "."; min-width: 18px; color: var(--muted); }
+.rekap-desa li > span:first-of-type { flex: 1; min-width: 0; }
+.judul-rincian { font-size: 15px; margin: 22px 0 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
 .kaki { text-align: center; font-size: 12px; color: var(--muted); padding: 0 16px 24px; }
 </style>
 
@@ -571,7 +579,155 @@ var Logic = (function () {
     return { bulan: bl, masuk: grup('Penerimaan'), keluar: grup('Pengeluaran') };
   }
 
-  return { aktif: aktif, rutin: rutin, tidakRutin: tidakRutin, dikecualikan: dikecualikan, aturanKecuali: aturanKecuali, daftarBulan: daftarBulan, geserBulan: geserBulan, antara: antara, saldoPerKas: saldoPerKas, posisi: posisi,
+  /* ISRUN: tampilan dari sheet Penerimaan & Pengeluaran (tidak ada data terpisah).
+     Saldo dihitung hanya dari transaksi berjenis kas "Saldo ISRUN". */
+  var KAS_ISRUN = 'Saldo ISRUN';
+  var BULAN_SETORAN = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+
+  function setoranIsrun(r) { return norm(r.rincian) === 'setoran isrun'; }
+  function berawalan(r, awalan) { return norm(r.rincian).indexOf(awalan) === 0; }
+
+  /* Pengeluaran isrun yang dibayar dari kas lain: berawalan "(isrun)" atau terdaftar di REKAP_ISRUN. */
+  function isrunDariKasLain(r) {
+    return berawalan(r, '(isrun)') || REKAP_ISRUN.some(function (g) { return g.items.some(function (it) { return norm(it.rincian) === norm(r.rincian); }); });
+  }
+
+  /* Salinan baris tanpa nama penyetor (rekap per nama hanya ada di spreadsheet). */
+  function tanpaPenyetor(r, tanda) {
+    var hasil = {};
+    Object.keys(r).forEach(function (k) { if (k !== 'penyetor') hasil[k] = r[k]; });
+    hasil.jumlah = tanda * r.jumlah;
+    return hasil;
+  }
+
+  function isrun(d, mulai, akhir) {
+    var pilih = function (arr, syarat, tanda) {
+      return arr.filter(function (r) { return aktif(r) && antara(r.tanggal, mulai, akhir) && syarat(r); })
+        .map(function (r) { return tanpaPenyetor(r, tanda || 1); });
+    };
+    var diKas = function (r) { return r.kas === KAS_ISRUN; };
+    var k = {
+      setoran: pilih(d.penerimaan, function (r) { return diKas(r) && setoranIsrun(r); }),
+      bagi: pilih(d.penerimaan, function (r) { return diKas(r) && berawalan(r, 'pindah ke'); }, -1),
+      keluar: pilih(d.pengeluaran, diKas),
+      keluarLain: pilih(d.pengeluaran, function (r) { return !diKas(r) && isrunDariKasLain(r); }),
+      // Uang isrun yang masuk langsung ke kas lain; pasangan "PINDAH KAS" sudah terhitung di "bagi".
+      langsung: pilih(d.penerimaan, function (r) {
+        return !diKas(r) && (berawalan(r, '(isrun)') || setoranIsrun(r)) && norm(r.bukti) !== 'pindah kas';
+      }),
+      lain: pilih(d.penerimaan, function (r) { return diKas(r) && !setoranIsrun(r) && !berawalan(r, 'pindah ke'); })
+    };
+    var total = function (id) { return jumlahkan(k[id], function (r) { return r.jumlah; }); };
+    var kas = saldoPerKas({ kasList: [KAS_ISRUN], saldoAwal: d.saldoAwal, penerimaan: d.penerimaan, pengeluaran: d.pengeluaran }, mulai, akhir).rows[0];
+    return { kelompok: k, saldo: { awal: kas.awal, setoran: total('setoran'), lain: total('lain'),
+      bagi: total('bagi'), keluar: total('keluar'), akhir: kas.akhir } };
+  }
+
+  /* Susunan formulir "Rekapitulasi Setoran Infaq Sodaqoh" ke desa. Daftar yang sama ada di Code.js. */
+  var REKAP_ISRUN = [
+    { nama: 'PUSAT', items: [
+      { label: 'SP %', rincian: '(isrun) Sodaqoh Pusat %' }] },
+    { nama: 'DAERAH', items: [
+      { label: '20% Sodaqoh Pembelaan daerah dari SP', rincian: '(isrun) 20% Sodaqoh Pembelaan daerah dari SP' },
+      { label: 'Hasil Pengumpulan SKK Daerah dari Isrun', rincian: '(isrun) Hasil Pengumpulan SKK daerah dari isrun' },
+      { label: 'Cicilan Hutang SKK Daerah dari Kas Kelompok', rincian: '(isrun) Cicilan Hutang SKK daerah dari kas kelompok' },
+      { label: 'Sodaqoh Kiriman Muballegh', rincian: '(isrun) Sodaqoh Kiriman Muballegh' }] },
+    { nama: 'DESA', items: [
+      { label: 'Sodaqoh Masjid Desa', rincian: '(isrun) Sodaqoh Masjid Desa' },
+      { label: 'Sodaqoh KAS Desa', rincian: '(isrun) Sodaqoh KAS Desa' },
+      { label: 'Sodaqoh SKK Desa', rincian: '(isrun) Sodaqoh SKK Desa' },
+      { label: 'Sodaqoh Mubaligh Desa', rincian: '(isrun) Sod. Mubaligh Desa' },
+      { label: 'Sodaqoh Olahraga Futsal', rincian: '(isrun) Sod. olahraga Futsal Desa' },
+      { label: 'Bantuan Dhuafa', rincian: '(isrun) bantuan dhuafa' },
+      { label: 'Sod. GPI Desa', rincian: '(isrun) Sod. GPI Desa' },
+      { label: 'SKK tambahan (Marbot, Org tua Asuh, CKM)', rincian: '(isrun) SKK tambahan Desa (Marbot, Org tua Asuh, CKM)' },
+      { label: 'Soburi', rincian: '(isrun) SOBURI ke desa' }] },
+    { nama: 'INSIDENTAL', opsional: true, items: [
+      { label: 'Tanah Daerah Graha Ibrahim', rincian: 'Tanah Daerah Graha Ibrahim' }] }
+  ];
+
+  /* Pos ISRUN masuk (baris JUMLAH rekap bendahara). Daftar yang sama ada di Code.js dan bot. */
+  var POS_MASUK_ISRUN = [
+    { nama: 'PUSAT', pos: ['SP %'] },
+    { nama: 'DAERAH', pos: ['20% Infaq', 'SKK Daerah', 'Kiriman Mubaligh'] },
+    { nama: 'DESA', pos: ['Masjid Desa', 'Kas Desa', 'SKK Desa'] },
+    { nama: 'KELOMPOK', pos: ['Mubaligh', 'Kas Kelompok', 'GPI', 'Olahraga', 'Dhuafa', 'Kesehatan', 'PPG', 'Soburi', 'Orang Tua Asuh'] }
+  ];
+
+  /* Angka sheet "Rekap ISRUN" satu bulan: {pos: jumlah}. Hanya untuk rekap, bukan transaksi. */
+  function angkaRekapIsrun(d, bulan, arah) {
+    var hasil = {};
+    (d.rekapIsrun || []).forEach(function (r) { if (r.bulan === bulan && r.arah === arah) hasil[r.pos] = (hasil[r.pos] || 0) + r.jumlah; });
+    return hasil;
+  }
+
+  /* ISRUN masuk per pos, dengan pembanding setoran di Buku Kas untuk bulan setoran yang sama. */
+  function rekapIsrunMasuk(d, bulan) {
+    var angka = angkaRekapIsrun(d, bulan, 'Masuk');
+    if (!Object.keys(angka).length) return null;
+    var dikenal = {};
+    var grup = POS_MASUK_ISRUN.map(function (g) {
+      return { nama: g.nama, items: g.pos.map(function (p) { dikenal[p] = true; return { label: p, jumlah: angka[p] || 0 }; }) };
+    });
+    var lain = Object.keys(angka).filter(function (p) { return !dikenal[p]; });
+    if (lain.length) grup.push({ nama: 'LAINNYA', items: lain.map(function (p) { return { label: p, jumlah: angka[p] }; }) });
+    var periode = BULAN_SETORAN[Number(bulan.slice(5, 7)) - 1] + ' ' + bulan.slice(0, 4);
+    var setoran = d.penerimaan.filter(function (r) { return aktif(r) && r.tanggal && setoranIsrun(r) && norm(r.periodeSetoran) === periode; });
+    return { grup: grup, total: jumlahkan(Object.keys(angka), function (p) { return angka[p]; }),
+      setoran: jumlahkan(setoran, function (r) { return r.jumlah; }) };
+  }
+
+  /* Pengeluaran ISRUN satu bulan ('yyyy-MM'), dari kas mana pun, disusun seperti formulir.
+     Pos yang belum ada di Buku Kas diisi dari sheet "Rekap ISRUN" (arah Keluar), bila ada. */
+  function rekapIsrunDesa(d, bulan) {
+    var tx = d.pengeluaran.filter(function (r) {
+      return aktif(r) && r.tanggal && r.tanggal.slice(0, 7) === bulan && (r.kas === KAS_ISRUN || isrunDariKasLain(r));
+    });
+    var jml = function (r) { return r.jumlah; };
+    var dikenal = {}, formulir = angkaRekapIsrun(d, bulan, 'Keluar'), dariFormulir = 0;
+    var grup = REKAP_ISRUN.map(function (g) {
+      return { nama: g.nama, opsional: !!g.opsional, items: g.items.map(function (it) {
+        var kunci = norm(it.rincian);
+        dikenal[kunci] = true;
+        var jumlah = jumlahkan(tx.filter(function (r) { return norm(r.rincian) === kunci; }), jml);
+        if (!jumlah && formulir[it.label]) { jumlah = formulir[it.label]; dariFormulir += jumlah; }
+        return { label: it.label, jumlah: jumlah };
+      }) };
+    }).filter(function (g) { return !g.opsional || g.items.some(function (it) { return it.jumlah; }); });
+    var lain = {};
+    tx.filter(function (r) { return !dikenal[norm(r.rincian)]; }).forEach(function (r) {
+      var k = norm(r.rincian);
+      if (!lain[k]) lain[k] = { label: r.rincian || '(tanpa rincian)', jumlah: 0 };
+      lain[k].jumlah += r.jumlah;
+    });
+    var itemLain = Object.keys(lain).map(function (k) { return lain[k]; });
+    if (itemLain.length) grup.push({ nama: 'LAINNYA', items: itemLain });
+    return { grup: grup, total: jumlahkan(tx, jml) + dariFormulir, dariFormulir: dariFormulir, dariKasLain: jumlahkan(tx.filter(function (r) { return r.kas !== KAS_ISRUN; }), jml) };
+  }
+
+  /* "November 2026" -> angka urutan; teks lain -> Infinity (ditaruh terakhir). */
+  function urutanPeriode(t) {
+    var m = /^([a-z]+) (\d{4})$/.exec(norm(t));
+    var b = m ? BULAN_SETORAN.indexOf(m[1]) : -1;
+    return b < 0 ? Infinity : Number(m[2]) * 12 + b;
+  }
+
+  /* Setoran ISRUN per bulan setoran (kolom Periode Setoran), semua data. */
+  function setoranIsrunPerBulan(d) {
+    var peta = {};
+    d.penerimaan.forEach(function (r) {
+      if (!aktif(r) || !r.tanggal || !setoranIsrun(r)) return;
+      var p = r.periodeSetoran || '';
+      if (!peta[p]) peta[p] = { periode: p, jumlah: 0, n: 0 };
+      peta[p].jumlah += r.jumlah; peta[p].n++;
+    });
+    return Object.keys(peta).map(function (p) { return peta[p]; }).sort(function (a, b) {
+      var x = urutanPeriode(a.periode), y = urutanPeriode(b.periode);
+      return x === y ? a.periode.localeCompare(b.periode) : x - y;
+    });
+  }
+
+  return { isrun: isrun, rekapIsrunDesa: rekapIsrunDesa, rekapIsrunMasuk: rekapIsrunMasuk, POS_MASUK_ISRUN: POS_MASUK_ISRUN, REKAP_ISRUN: REKAP_ISRUN, setoranIsrunPerBulan: setoranIsrunPerBulan, aktif: aktif, rutin: rutin, tidakRutin: tidakRutin, dikecualikan: dikecualikan, aturanKecuali: aturanKecuali, daftarBulan: daftarBulan, geserBulan: geserBulan, antara: antara, saldoPerKas: saldoPerKas, posisi: posisi,
     belumLunas: belumLunas, cekKas: cekKas, periodeQurban: periodeQurban, rekapQurban: rekapQurban };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
@@ -587,6 +743,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
     { id: 'ringkasan', label: 'Ringkasan', filter: 'periode' },
     { id: 'penerimaan', label: 'Penerimaan', filter: 'periode' },
     { id: 'pengeluaran', label: 'Pengeluaran', filter: 'periode' },
+    { id: 'isrun', label: 'ISRUN', filter: 'periode' },
     { id: 'utang', label: 'Utang', filter: 'periode' },
     { id: 'piutang', label: 'Piutang', filter: 'periode' },
     { id: 'setor', label: 'Setor Cash', filter: 'periode' },
@@ -597,7 +754,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
   var S = {
     data: null, tab: simpan('tab') || 'ringkasan', periode: simpan('periode'),
     mulai: '', akhir: '', qurban: simpan('qurban'),
-    cari: '', kas: '', batas: BATAS_AWAL, bulanRutin: ''
+    cari: '', kas: '', batas: BATAS_AWAL, bulanRutin: '', isrun: 'setoran'
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -717,7 +874,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
     $('filter-periode').hidden = tab.filter !== 'periode';
     $('filter-qurban').hidden = tab.filter !== 'qurban';
     $('rentang-bebas').hidden = S.periode !== '__bebas';
-    var f = { ringkasan: viewRingkasan, penerimaan: viewPenerimaan, pengeluaran: viewPengeluaran,
+    var f = { ringkasan: viewRingkasan, penerimaan: viewPenerimaan, pengeluaran: viewPengeluaran, isrun: viewIsrun,
       utang: function () { return viewUtangPiutang('utang'); }, piutang: function () { return viewUtangPiutang('piutang'); },
       setor: viewSetor, tabqurban: viewTabQurban, rekapqurban: viewRekapQurban }[S.tab];
     GRAFIK = [];
@@ -956,6 +1113,92 @@ if (typeof module !== 'undefined') module.exports = Logic;
       kolom: [kolTgl(), kolRincian(), kolMeta('Jenis Kas', 'kas'), kolMeta('Jenis', 'jenis'), kolBukti(), kolNilai('Jumlah', 'jumlah')]
     });
   }
+
+  /* ---------- ISRUN (tampilan dari Penerimaan & Pengeluaran) ---------- */
+  var KELOMPOK_ISRUN = [
+    { id: 'setoran', label: 'Setoran masuk', periode: true },
+    { id: 'bagi', label: 'Dibagikan ke kas lain' },
+    { id: 'keluar', label: 'Pengeluaran dari Saldo ISRUN' },
+    { id: 'keluarLain', label: 'Pengeluaran (isrun) dari kas lain' },
+    { id: 'langsung', label: 'Penerimaan (isrun) langsung ke kas lain' },
+    { id: 'lain', label: 'Penyesuaian & lainnya' }
+  ];
+
+  function kartuSaldoIsrun(s, label) {
+    var baris = function (teks, nilai, kls) {
+      return '<div class="baris' + (kls || '') + '"><span>' + teks + '</span>' + rpWarna(nilai) + '</div>';
+    };
+    return '<div class="card"><h2>Saldo ISRUN <small>' + esc(label) + '</small></h2>' +
+      baris('Saldo awal', s.awal) + baris('Ditambah: setoran masuk', s.setoran) +
+      (s.lain ? baris('Ditambah: penyesuaian & lainnya', s.lain) : '') +
+      baris('Dikurangi: dibagikan ke kas lain', s.bagi) + baris('Dikurangi: pengeluaran', s.keluar) +
+      baris('Sisa Saldo ISRUN', s.akhir, ' tebal') + '</div>';
+  }
+
+  function kartuSetoranPerBulan(rows) {
+    var isi = rows.length ? '<table class="data"><thead><tr><th>Bulan setoran</th><th>Banyaknya</th><th class="kanan">Jumlah</th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        return '<tr><td class="c-judul">' + esc(x.periode || '(bulan belum diisi)') + '</td><td class="c-meta">' + x.n +
+          ' setoran</td><td class="c-jml kanan">' + rpWarna(x.jumlah) + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td class="c-rin" colspan="2">Total</td><td class="c-jml kanan num">' +
+      rp(jumlah(rows, function (x) { return x.jumlah; })) + '</td></tr></tfoot></table>'
+      : '<div class="kosong">Belum ada setoran ISRUN.</div>';
+    return '<div class="card"><h2>Setoran per Bulan <small>semua bulan</small></h2>' + isi +
+      '<p class="catatan">Menurut bulan setoran, bukan tanggal uang diterima: setoran setelah tanggal batas ke desa dihitung bulan berikutnya. Tidak mengikuti pilihan Periode di atas.</p></div>';
+  }
+
+  function daftarPos(grup) {
+    return grup.map(function (g) {
+      return '<section><h3 class="sub-judul">' + esc(g.nama) + '</h3><ol class="rekap-desa">' + g.items.map(function (x) {
+        return '<li><span>' + esc(x.label) + '</span>' + rpWarna(x.jumlah) + '</li>';
+      }).join('') + '</ol></section>';
+    }).join('');
+  }
+
+  function kartuMasukPerPos() {
+    var h = Logic.rekapIsrunMasuk(S.data, S.bulanRutin);
+    var judul = '<div class="card"><h2>ISRUN Masuk per Pos <small>' + esc(namaBulan(S.bulanRutin)) + '</small></h2>';
+    if (!h) return judul + '<div class="kosong">Rekap masuk per pos bulan ini belum diisi.</div></div>';
+    var beda = Math.round(h.total - h.setoran);
+    return judul + daftarPos(h.grup) +
+      '<div class="baris tebal"><span>Jumlah total</span>' + rpWarna(h.total) + '</div>' +
+      '<div class="baris"><span>Setoran di Buku Kas</span>' + rpWarna(h.setoran) + '</div>' +
+      (Math.abs(beda) > 1 ? '<div class="baris"><span>Selisih</span>' + rpWarna(beda) + '</div>' : '') +
+      '<p class="catatan">Rekap dari bendahara, hanya untuk pengecekan. Saldo dihitung dari Buku Kas.</p></div>';
+  }
+
+  function kartuRekapDesa() {
+    var daftar = Logic.daftarBulan(S.data);
+    var h = Logic.rekapIsrunDesa(S.data, S.bulanRutin);
+    return '<div class="card"><h2>Rekapitulasi Setoran ke Pusat, Daerah & Desa ' + pilihBulan(daftar) + '</h2>' + daftarPos(h.grup) +
+      '<div class="baris tebal"><span>Jumlah total</span>' + rpWarna(h.total) + '</div>' +
+      '<p class="catatan">Menurut tanggal pengeluaran dicatat. Dari jumlah ini, ' + rp(h.dariKasLain) +
+      ' dibayar dari kas lain, sehingga tidak mengurangi Saldo ISRUN.' +
+      (h.dariFormulir ? ' Sebesar ' + rp(h.dariFormulir) + ' hanya tercatat di formulir kertas, belum ada di Buku Kas.' : '') + '</p></div>';
+  }
+
+  function pastikanBulanRekap() {
+    var daftar = Logic.daftarBulan(S.data);
+    if (!S.bulanRutin || daftar.indexOf(S.bulanRutin) < 0) S.bulanRutin = daftar[daftar.length - 1];
+  }
+
+  function viewIsrun() {
+    var r = rentang(), h = Logic.isrun(S.data, r.mulai, r.akhir);
+    var pilihan = KELOMPOK_ISRUN.filter(function (g) { return g.id === S.isrun; })[0];
+    var kolom = [kolTgl(), kolRincian(), kolMeta('Jenis Kas', 'kas')];
+    if (pilihan.periode) kolom.push(kolMeta('Bulan Setoran', 'periodeSetoran'));
+    var pemilih = '<h2 class="judul-rincian">Rincian Transaksi <select id="pilih-isrun" aria-label="Kelompok transaksi ISRUN">' +
+      KELOMPOK_ISRUN.map(function (g) {
+        return '<option value="' + g.id + '"' + (g.id === S.isrun ? ' selected' : '') + '>' + esc(g.label) + ' (' + h.kelompok[g.id].length + ')</option>';
+      }).join('') + '</select></h2>';
+    pastikanBulanRekap();
+    return '<div class="grid grid-2">' + kartuSaldoIsrun(h.saldo, r.label) + kartuSetoranPerBulan(Logic.setoranIsrunPerBulan(S.data)) + '</div>' +
+      '<div class="kartu-rekap grid grid-2">' + kartuRekapDesa() + kartuMasukPerPos() + '</div>' +
+      pemilih + tabelTransaksi({
+        rows: h.kelompok[S.isrun], nilai: function (x) { return x.jumlah; }, kolom: kolom.concat([kolBukti(), kolNilai('Jumlah', 'jumlah')])
+      });
+  }
+
   function viewUtangPiutang(jenis) {
     var label = jenis === 'utang' ? 'Utang' : 'Piutang';
     return tabelTransaksi({
@@ -1159,6 +1402,8 @@ if (typeof module !== 'undefined') module.exports = Logic;
     Array.prototype.forEach.call(document.querySelectorAll('.pilih-bulan'), function (el) {
       el.onchange = function () { S.bulanRutin = el.value; render(); };
     });
+    var kelompok = $('pilih-isrun');
+    if (kelompok) kelompok.onchange = function () { S.isrun = kelompok.value; S.cari = ''; S.batas = BATAS_AWAL; render(); };
     var lebih = $('lebih');
     if (lebih) lebih.onclick = function () { S.batas += BATAS_AWAL; render(); };
   }
