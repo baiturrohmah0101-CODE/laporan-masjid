@@ -125,6 +125,13 @@ main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 1
 .geser-jalur { scrollbar-width: none; transition: height var(--cepat); } .geser-jalur::-webkit-scrollbar { display: none; }
 .geser-jalur > * { scroll-snap-align: start; scroll-snap-stop: always; }
 .geser.selalu .geser-jalur { grid-template-columns: 100% 100%; align-items: start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; }
+@media (min-width: 760px) {
+  /* Layar lebar: pilihan periode dan tombol panel sebaris. */
+  .geser.selalu { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+  .geser.selalu .geser-atas select { width: auto; min-width: 220px; }
+  .geser.selalu .geser-tombol { flex: 0 1 360px; }
+  .geser.selalu .geser-jalur { flex: 0 0 100%; min-width: 0; }
+}
 @media (max-width: 899px) {
   .geser-atas { display: contents; }
   .geser-jalur { grid-template-columns: 100% 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; }
@@ -377,6 +384,49 @@ section + section > .rekap-judul { margin-top: 12px; padding-top: 12px; border-t
 .rekap-desa li > span:first-of-type { flex: 1; min-width: 0; }
 .rekap-desa li > .num { font-weight: 700; }
 
+/* Asisten pemandu. Di HP menempel di bawah layar supaya kartu yang dijelaskan tetap terlihat di atasnya. */
+.asisten-tombol { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px;
+  border: 0; border-radius: 999px; cursor: pointer; background: var(--primary); color: var(--on-primary); font: 700 16px/24px var(--isi); box-shadow: 0 6px 20px rgba(15, 37, 68, .32); }
+.asisten-tombol:hover { background: var(--primary-2); }
+.kaki { padding-bottom: 88px; }
+.asisten { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; flex-direction: column; max-height: 78vh; background: var(--surface); border: 1px solid var(--border); border-bottom: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -8px 32px rgba(15, 37, 68, .22); padding-bottom: env(safe-area-inset-bottom); }
+.dipandu .asisten { max-height: 48vh; }
+.dipandu main { padding-bottom: 60vh; }
+.as-kepala { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--border); }
+.as-kepala h2 { margin: 0; font: 600 18px/24px var(--judul); color: var(--primary); }
+.as-isi { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px; font-size: 15px; line-height: 23px; }
+.as-isi p { margin: 0 0 8px; }
+.as-isi h3 { margin: 0 0 6px; font: 600 18px/24px var(--judul); }
+#as-angka p { font-weight: 700; color: var(--primary); }
+.as-catatan { color: var(--muted); font-size: 14px; }
+.as-ai { margin-bottom: 12px; padding: 10px 12px 2px; border-radius: var(--r-md); background: var(--surface-3); }
+.as-hati { margin-top: 4px; padding: 10px 12px 2px; border-radius: var(--r-md); background: var(--warn-bg); color: var(--warn-teks); }
+.as-topik { display: flex; flex-direction: column; gap: 8px; }
+.as-topik button { min-height: 44px; padding: 10px 14px; text-align: left; border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; background: var(--surface-2); color: var(--text); font: 700 15px/22px var(--isi); }
+.as-topik button:hover { background: var(--surface-3); }
+.as-lain summary { display: flex; align-items: center; gap: 4px; min-height: 44px; cursor: pointer; list-style: none; font-weight: 700; color: var(--secondary); }
+.as-lain summary::-webkit-details-marker { display: none; } .as-lain[open] summary .ikon { transform: rotate(90deg); }
+.as-langkah { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--border); }
+.as-langkah button { min-height: 44px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; background: transparent; color: var(--secondary); font: 700 15px/22px var(--isi); }
+.as-langkah .utama { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.as-langkah span { min-width: 56px; text-align: center; font-size: 14px; color: var(--muted); }
+.as-tanya { display: flex; gap: 8px; padding: 8px 16px 12px; border-top: 1px solid var(--border); }
+.as-tanya input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 14px; border: 1px solid var(--outline); border-radius: 999px; background: var(--surface); color: var(--text); font: 400 16px/24px var(--isi); }
+.as-tanya button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; background: var(--primary); color: var(--on-primary); }
+.dipandu .as-tanya { display: none; }
+.disorot { outline: 3px solid var(--primary); outline-offset: -3px; border-radius: var(--r-lg); }
+.alat.disorot { outline-offset: 5px; border-radius: var(--r-sm); }
+@media (min-width: 1100px) {
+  .dipandu main.wrap { margin-right: 420px; width: auto; }   /* isi laporan bergeser supaya angkanya tidak tertutup panel */
+  .dipandu .opsional { display: none; }
+  .asisten-tombol { right: 24px; bottom: 24px; }
+  .asisten { right: 24px; bottom: 24px; left: auto; width: 380px; max-height: min(640px, calc(100vh - 120px)); border-bottom: 1px solid var(--border); border-radius: var(--r-lg); }
+  .dipandu .asisten { max-height: min(560px, calc(100vh - 120px)); }
+  .dipandu .as-tanya { display: flex; }
+}
+@media print { .asisten, .asisten-tombol { display: none; } }
+
 /* Pop-up bukti & grafik */
 body.modal-terbuka { overflow: hidden; }
 .modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(15, 23, 42, .6); }
@@ -470,6 +520,16 @@ window.google = { script: { run: (function () {
       .then(function (d) { if (d && d.error) throw new Error(d.error); if (ok) ok(d); })
       .catch(function (e) { if (gagal) gagal(e); });
   };
+  // Pertanyaan dikirim sebagai isi permintaan, bukan di alamat, supaya tidak ikut tercatat di riwayat.
+  Pemanggil.prototype.tanyaAsisten = function (pertanyaan) {
+    var ok = this.ok, gagal = this.gagal;
+    if (!window.API_URL) { if (gagal) gagal(new Error('Link tidak lengkap.')); return; }
+    fetch(window.API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: 'tanya', pertanyaan: pertanyaan }) })
+      .then(function (r) { if (!r.ok) throw new Error('Server menjawab ' + r.status); return r.json(); })
+      .then(function (d) { if (ok) ok(d); })
+      .catch(function (e) { if (gagal) gagal(e); });
+  };
   return new Pemanggil();
 })() } };
 </script>
@@ -537,6 +597,23 @@ window.google = { script: { run: (function () {
       <div class="mg-isi" id="mg-isi"></div>
     </div>
   </div>
+
+  <button type="button" class="asisten-tombol" id="asisten-tombol" aria-expanded="false" aria-controls="asisten">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H11l-4.5 4v-4H4zM9.8 8.8a2.2 2.2 0 1 1 3 2c-.6.3-.8.6-.8 1.1M12 13.7v.01"/></svg>
+    <span>Tanya</span>
+  </button>
+  <section class="asisten" id="asisten" role="dialog" aria-labelledby="asisten-judul" hidden>
+    <div class="as-kepala"><h2 id="asisten-judul">Asisten Laporan</h2>
+      <button type="button" class="btn-icon" id="asisten-tutup" aria-label="Tutup asisten"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
+    <div class="as-isi" id="asisten-isi" aria-live="polite"></div>
+    <div class="as-langkah" id="asisten-langkah" hidden>
+      <button type="button" id="as-mundur">Kembali</button><span id="as-posisi"></span><button type="button" class="utama" id="as-maju">Lanjut</button>
+    </div>
+    <form class="as-tanya" id="asisten-tanya">
+      <input type="text" id="as-teks" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ketik, misalnya: ISRUN November" aria-label="Tulis pertanyaan">
+      <button type="submit" aria-label="Kirim pertanyaan"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+  </section>
 
   <footer class="kaki">Hanya-baca · data langsung dari spreadsheet Masjid Baiturrohmah</footer>
 
@@ -964,6 +1041,363 @@ if (typeof module !== 'undefined') module.exports = Logic;
 </script>
 
   <script>
+/* Ilmu asisten laporan. Tanpa DOM, supaya bisa diuji dan nanti dipakai sebagai bahan untuk AI.
+   Topik -> langkah. Tiap langkah menunjuk satu kartu di halaman:
+     arti  : penjelasan tetap (tanpa angka)          hati : hal yang sering disalahpahami
+     angka : fungsi(k) -> kalimat berisi angka, SELALU dihitung Logic dari data laporan, jadi sama dengan kartunya
+   k = { d: data, mulai, akhir, label: nama periode, bulan: 'yyyy-MM', qurban: periode qurban } */
+var Ilmu = (function () {
+  var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+  function rp(x) { var n = Math.round(Number(x) || 0); return (n < 0 ? '−' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
+  function namaBulan(ym) { return BULAN[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0, 4); }
+  function jumlah(arr, f) { return arr.reduce(function (a, x) { return a + (f(x) || 0); }, 0); }
+  function dalam(k, arr) { return arr.filter(function (r) { return Logic.aktif(r) && Logic.antara(r.tanggal, k.mulai, k.akhir); }); }
+  function daftar(arr, n, f) { return arr.slice(0, n).map(f).join(', ') + (arr.length > n ? ', dan ' + (arr.length - n) + ' lainnya' : ''); }
+  function kas(k) { return Logic.saldoPerKas(k.d, k.mulai, k.akhir); }
+
+  /* ---------- langkah yang dipakai lebih dari satu topik ---------- */
+  var L = {
+    kpi: { tab: 'ringkasan', pilih: '.kpi', judul: 'Angka utama',
+      angka: function (k) {
+        var t = kas(k).total, s = t.masuk - t.keluar;
+        return ['Untuk ' + k.label + ': saldo akhir semua kas ' + rp(t.akhir) + '.',
+          'Pemasukan ' + rp(t.masuk) + ', pengeluaran ' + rp(t.keluar) + ', jadi ' + (s < 0 ? 'defisit ' : 'surplus ') + rp(Math.abs(s)) + '.'];
+      },
+      arti: ['Empat kotak ini adalah ringkasan paling singkat dari seluruh laporan.',
+        'Saldo Akhir Semua Kas adalah uang di semua kas dijumlahkan, sampai akhir periode yang dipilih.',
+        'Total Pemasukan dan Total Pengeluaran adalah uang masuk dan keluar selama periode itu saja.',
+        'Surplus berarti pemasukan lebih besar daripada pengeluaran. Defisit berarti sebaliknya.',
+        'Rumusnya: saldo awal + pemasukan − pengeluaran = saldo akhir.'],
+      hati: ['Saldo ini termasuk uang titipan, seperti Tabungan Qurban dan Saldo ISRUN. Jadi tidak semuanya bebas dipakai untuk keperluan masjid.',
+        'Pemasukan di sini juga termasuk uang pinjaman dan pelunasan piutang, jadi tidak semuanya infaq.'] },
+
+    kas: { tab: 'ringkasan', kartu: 'Saldo per Jenis Kas', judul: 'Saldo per Jenis Kas',
+      angka: function (k) {
+        var r = kas(k).rows, atas = r.filter(function (x) { return x.akhir > 0; }).sort(function (a, b) { return b.akhir - a.akhir; });
+        var minus = r.filter(function (x) { return x.akhir < 0; });
+        return [atas.length ? 'Yang terbesar: ' + daftar(atas, 3, function (x) { return x.kas + ' ' + rp(x.akhir); }) + '.' : 'Belum ada kas yang bersaldo.',
+          minus.length ? 'Yang minus: ' + daftar(minus, 6, function (x) { return x.kas + ' ' + rp(x.akhir); }) + '.' : 'Tidak ada kas yang minus.'];
+      },
+      arti: ['Uang masjid dibagi menurut keperluannya. Tiap keperluan disebut satu kas, misalnya Kas Kelompok atau Kas PPG.',
+        'Klik nama kas untuk melihat saldo awal, pemasukan, pengeluaran, dan saldo akhirnya.',
+        'Klik diagram batang untuk melihat berapa persen bagian tiap kas.'],
+      hati: ['Kas adalah pembagian di catatan, bukan tempat menyimpan uang. Satu rekening bisa berisi uang dari beberapa kas.',
+        'Persentase dihitung dari kas yang saldonya positif saja.'] },
+
+    gabungan: { tab: 'ringkasan', pilih: '.kotak-gabungan', buka: '.lipat-gabungan', judul: 'Saldo Gabungan',
+      angka: function (k) {
+        var g = Logic.saldoGabungan(kas(k).rows);
+        return ['Saldo gabungan kas kelompok ' + rp(g.gabungan) + '.',
+          g.ditutup ? 'Kas yang minus berjumlah ' + rp(g.ditutup) + ', dan dianggap ditutup dari Kas Kelompok.' : 'Tidak ada kas minus yang perlu ditutup.'];
+      },
+      arti: ['Bagian ini menjawab: kalau semua kas yang minus ditutup dulu, berapa uang yang tersisa?',
+        'Kas yang minus dijadikan nol, dan kekurangannya diambil dari Kas Kelompok.',
+        'Kas Muda Mudi, Tabungan Qurban, dan Saldo ISRUN dihitung terpisah, tidak ikut digabung.'],
+      hati: ['Ini hanya cara menghitung. Tidak ada uang yang dipindahkan dan catatan di Buku Kas tidak berubah.'] },
+
+    posisi: { tab: 'ringkasan', kartu: 'Posisi Keuangan', judul: 'Posisi Keuangan',
+      angka: function (k) {
+        var p = Logic.posisi(k.d, k.mulai, k.akhir);
+        return [rp(p.uang) + ' (uang) − ' + rp(p.utang) + ' (utang) + ' + rp(p.piutang) + ' (piutang) = kekayaan bersih ' + rp(p.bersih) + '.'];
+      },
+      arti: ['Kekayaan bersih adalah uang yang ada, dikurangi utang masjid, ditambah uang masjid yang masih dipinjam pihak lain.',
+        'Utang adalah kewajiban masjid ke pihak lain. Piutang adalah uang masjid yang masih ada di pihak lain.'],
+      hati: ['Kekayaan bersih bisa lebih besar daripada uang yang ada, karena piutang belum berupa uang di tangan.'] },
+
+    verifikasi: { tab: 'ringkasan', kartu: 'Verifikasi Kas', judul: 'Verifikasi Kas',
+      angka: function (k) {
+        var c = Logic.cekKas(k.d, k.d.hariIni), s = Math.round(c.selisih);
+        return ['Menurut catatan ' + rp(c.pencatatan) + ', hasil cek uang ' + rp(c.aktual) + '.',
+          !s ? 'Keduanya cocok.' : 'Hasil cek ' + (s < 0 ? 'kurang ' : 'lebih ') + rp(Math.abs(s)) + ' dibanding catatan.'];
+      },
+      arti: ['Bagian ini membandingkan dua hal: saldo menurut catatan, dan uang yang benar-benar dihitung di tangan pengurus serta di rekening.',
+        'Selisih = hasil cek dikurangi catatan. Minus berarti uang yang dihitung lebih sedikit daripada catatan. Plus berarti lebih banyak.',
+        'Tanggal cek menunjukkan kapan terakhir tiap akun dihitung.'],
+      hati: ['Selisih tidak langsung berarti uang hilang. Penyebabnya bisa transaksi yang belum dicatat, salah catat, atau tanggal cek yang sudah lewat sementara catatan terus berjalan.',
+        'Catatan dihitung sampai hari ini, tidak mengikuti pilihan Periode di atas.'] },
+
+    rutin: { tab: 'ringkasan', kartu: 'Pemasukan & Pengeluaran Rutin', judul: 'Pemasukan & Pengeluaran Rutin',
+      angka: function (k) {
+        if (!k.d.pantauanRutin) return ['Daftar pos rutin belum dibuat.'];
+        var r = Logic.rutin(k.d, k.bulan), akhir = function (g) { return g.total[g.total.length - 1]; };
+        return [namaBulan(k.bulan) + ': pemasukan rutin ' + rp(akhir(r.masuk)) + ', pengeluaran rutin ' + rp(akhir(r.keluar)) + '.'];
+      },
+      arti: ['Rutin adalah pemasukan dan pengeluaran yang berulang, misalnya setiap bulan.',
+        'Tabelnya menampilkan tiga bulan: bulan yang dipilih dan dua bulan sebelumnya. Bandingkan ke samping untuk melihat naik atau turunnya.',
+        'Baris Lain-lain berisi transaksi rutin yang tidak ada di daftar pos. Ketuk untuk melihat isinya.',
+        'Tombol Grafik menampilkan perkembangan sampai 12 bulan.'],
+      hati: ['Tanda * berarti bulan itu masih berjalan, jadi angkanya belum lengkap dan wajar terlihat lebih kecil.'] },
+
+    tidakrutin: { tab: 'ringkasan', kartu: 'Pemasukan & Pengeluaran Tidak Rutin', judul: 'Pemasukan & Pengeluaran Tidak Rutin',
+      angka: function (k) {
+        var t = Logic.tidakRutin(k.d, k.bulan), m = t.masuk.bulanan[t.masuk.bulanan.length - 1], p = t.keluar.bulanan[t.keluar.bulanan.length - 1];
+        return [namaBulan(k.bulan) + ': pemasukan tidak rutin ' + rp(m.total) + ', pengeluaran tidak rutin ' + rp(p.total) + '.',
+          p.items.length ? 'Pengeluaran terbesar: ' + p.items[0].pos + ' ' + rp(p.items[0].jumlah) + '.' : 'Tidak ada rincian pengeluaran tidak rutin.'];
+      },
+      arti: ['Tidak rutin adalah transaksi yang hanya terjadi sesekali, misalnya pembelian barang atau kegiatan tertentu.',
+        'Tiap kolom adalah satu bulan, diurutkan dari yang terbesar. Di HP, bulan terbaru ada paling atas.'],
+      hati: ['Penyesuaian saldo dan pindah antar kas tidak ditampilkan di sini, tapi tetap dihitung di Pencocokan Total.'] },
+
+    arusisrun: { tab: 'ringkasan', kartu: 'Arus Kas ISRUN per Bulan', judul: 'Arus Kas ISRUN per Bulan',
+      angka: function (k) {
+        var s = Logic.isrun(k.d, k.bulan + '-01', k.bulan + '-31').saldo;
+        return [namaBulan(k.bulan) + ': saldo awal ' + rp(s.awal) + ', setoran masuk ' + rp(s.setoran) + ', masuk dari kas lain ' + rp(s.dariKas) + '.',
+          'Dibagikan ke kas lain ' + rp(Math.abs(s.bagi)) + ', disetor ke pusat, daerah & desa ' + rp(s.keluar) + '. Sisa ' + rp(s.akhir) + '.'];
+      },
+      arti: ['Bagian ini mengikuti uang di kas Saldo ISRUN dari tanggal 1 sampai akhir bulan, menurut tanggal uangnya dicatat.',
+        'Bacanya dari atas ke bawah: saldo awal, ditambah yang masuk, dikurangi yang dibagikan dan disetor, hasilnya sisa saldo.',
+        'Uang yang dibagikan ke kas lain tidak hilang. Uang itu muncul lagi sebagai pemasukan "(isrun)" di kas tujuannya.'],
+      hati: ['Ini bukan jumlah per penyetoran. Untuk itu, buka halaman ISRUN.'] },
+
+    pencocokan: { tab: 'ringkasan', kartu: 'Pencocokan Total', judul: 'Pencocokan Total',
+      angka: function (k) {
+        var h = Logic.pencocokan(k.d, k.bulan);
+        return [namaBulan(k.bulan) + ': saldo awal ' + rp(h.awal) + ' + pemasukan ' + rp(h.masuk) + ' − pengeluaran ' + rp(h.keluar) + ' = ' + rp(h.awal + h.masuk - h.keluar) + '.',
+          h.cocok ? 'Hasilnya cocok dengan Buku Kas.' : 'Hasilnya belum cocok dengan Buku Kas. Sampaikan ke bendahara.'];
+      },
+      arti: ['Bagian ini membuktikan tidak ada transaksi yang terlewat atau dihitung dua kali.',
+        'Semua transaksi bulan itu dibagi ke beberapa bagian: Rutin, Tidak rutin, ISRUN, Tabungan Qurban, Pindah antar kas, dan Penyesuaian saldo. Masing-masing dihitung sekali.'],
+      hati: ['"Cocok" di sini berarti laporan sama dengan Buku Kas. Untuk mencocokkan dengan uang sebenarnya, lihat Verifikasi Kas.'] },
+
+    utangRingkas: { tab: 'ringkasan', kartu: 'Utang Belum Lunas', judul: 'Utang Belum Lunas',
+      angka: function (k) { return kalimatSisa(k, 'utang', 'Tidak ada utang masjid yang belum lunas.'); },
+      arti: ['Daftar uang yang masih harus dibayar masjid ke pihak lain.', 'Yang ditampilkan adalah sisanya, setelah dikurangi yang sudah dibayar.'],
+      hati: ['Yang sudah lunas tidak muncul di sini. Riwayatnya ada di halaman Utang.'] },
+    piutangRingkas: { tab: 'ringkasan', kartu: 'Piutang Belum Lunas', judul: 'Piutang Belum Lunas',
+      angka: function (k) { return kalimatSisa(k, 'piutang', 'Tidak ada piutang yang belum lunas.'); },
+      arti: ['Daftar pihak yang masih memegang uang masjid dan belum mengembalikannya semua.', 'Yang ditampilkan adalah sisanya, setelah dikurangi yang sudah dikembalikan.'],
+      hati: ['Yang sudah lunas tidak muncul di sini. Riwayatnya ada di halaman Piutang.'] },
+
+    isrunSetoran: { tab: 'isrun', kartu: 'ISRUN per Penyetoran', judul: 'ISRUN per Penyetoran',
+      angka: function (k) {
+        var nama = namaBulan(k.bulan), x = Logic.setoranIsrunPerBulan(k.d).filter(function (r) { return r.periode.trim().toLowerCase() === nama.toLowerCase(); })[0];
+        return [x ? 'Penyetoran ' + nama + ': ' + rp(x.jumlah) + ' dari ' + x.n + ' setoran.' : 'Belum ada setoran untuk penyetoran ' + nama + '.'];
+      },
+      arti: ['Bagian ini menjumlahkan uang setoran ISRUN menurut bulan penyetorannya, bukan menurut tanggal uang diterima.',
+        'Kolom Banyaknya menunjukkan berapa kali setoran dicatat, bukan jumlah orang.'],
+      hati: ['Uang yang diterima setelah tanggal penyetoran ke desa dihitung untuk penyetoran bulan berikutnya.',
+        'Tabel ini menampilkan semua penyetoran, jadi tidak mengikuti pilihan Periode di atas.'] },
+    isrunKeluar: { tab: 'isrun', kartu: 'Rekap Setoran Pusat, Daerah & Desa', panel: ['isrun', 0], judul: 'Rekap Setoran Pusat, Daerah & Desa',
+      angka: function (k) {
+        var h = Logic.rekapIsrunDesa(k.d, k.bulan);
+        var grup = h.grup.map(function (g) { return { nama: g.nama, jumlah: jumlah(g.items, function (x) { return x.jumlah; }) }; }).filter(function (g) { return g.jumlah; });
+        var hasil = [namaBulan(k.bulan) + ': total ' + rp(h.total) + (grup.length ? ', yaitu ' + daftar(grup, 6, function (g) { return g.nama + ' ' + rp(g.jumlah); }) : '') + '.'];
+        if (h.dariKasLain) hasil.push('Dari jumlah itu, ' + rp(h.dariKasLain) + ' dibayar dari kas lain.');
+        if (h.dariFormulir) hasil.push(rp(h.dariFormulir) + ' baru tercatat di formulir kertas, belum ada di Buku Kas.');
+        return hasil;
+      },
+      arti: ['Bagian ini menunjukkan ke mana uang ISRUN disetorkan: Pusat, Daerah, dan Desa, lengkap dengan posnya.',
+        'Bulannya mengikuti tanggal uang keluar dari kas. Tanggalnya tertulis di atas daftar.'],
+      hati: ['Yang dibayar dari kas lain tidak mengurangi Saldo ISRUN.', 'Jumlahnya bisa berbeda dengan setoran masuk, karena sebagian ISRUN dibagikan ke kas lain.'] },
+    isrunPos: { tab: 'isrun', kartu: 'ISRUN Masuk per Pos', panel: ['isrun', 1], judul: 'ISRUN Masuk per Pos',
+      angka: function (k) {
+        var h = Logic.rekapIsrunMasuk(k.d, k.bulan);
+        if (!h) return ['Rekap untuk ' + namaBulan(k.bulan) + ' belum diisi.'];
+        var beda = Math.round(h.total - h.setoran);
+        return ['Penyetoran ' + namaBulan(k.bulan) + ': rekap KU Kelompok ' + rp(h.total) + ', tercatat di Buku Kas ' + rp(h.setoran) + '.',
+          Math.abs(beda) > 1 ? 'Rekap ' + (beda < 0 ? 'lebih kecil ' : 'lebih besar ') + rp(Math.abs(beda)) + ' daripada Buku Kas.' : 'Keduanya cocok.'];
+      },
+      arti: ['Bagian ini menunjukkan setoran ISRUN yang masuk itu diperuntukkan ke pos apa saja.',
+        'Angka per posnya berasal dari rekap oleh KU Kelompok.',
+        'Di bawahnya ada pembanding: setoran yang dicatat satu per satu di Buku Kas untuk penyetoran yang sama.'],
+      hati: ['Kalau keduanya berbeda, bedanya ditulis sebagai Selisih. Penyebabnya perlu ditanyakan ke bendahara atau KU Kelompok, laporan ini tidak bisa menjelaskannya.'] },
+    isrunRincian: { tab: 'isrun', pilih: '.alat.rincian', judul: 'Rincian Transaksi ISRUN',
+      angka: function (k) {
+        var h = Logic.isrun(k.d, k.mulai, k.akhir).kelompok;
+        return ['Untuk ' + k.label + ': ' + h.setoran.length + ' setoran masuk, ' + h.bagi.length + ' pembagian ke kas lain, dan ' + h.keluar.length + ' pengeluaran dari Saldo ISRUN.'];
+      },
+      arti: ['Di sini semua transaksi ISRUN bisa dilihat satu per satu, termasuk nama penyetor dan buktinya.',
+        'Pilih kelompoknya di daftar pilihan, misalnya Setoran masuk atau Dibagikan ke kas lain.',
+        'Ketik nama di kotak cari untuk menemukan setoran seseorang.'],
+      hati: ['Bagian ini mengikuti pilihan Periode di atas, menurut tanggal dicatat. Karena itu jumlahnya bisa berbeda dengan ISRUN per Penyetoran.'] },
+
+    qurbanTabungan: { tab: 'qurban', pilih: '.geser-panel:nth-child(1) .alat', panel: ['qurban', 0], judul: 'Tabungan Qurban',
+      angka: function (k) {
+        var tx = k.d.tabQurban.filter(function (r) { return Logic.aktif(r) && r.periode === k.qurban; });
+        return ['Qurban ' + (k.qurban || 'belum ada periodenya') + ': ' + tx.length + ' transaksi, total ' + rp(jumlah(tx, function (r) { return r.jumlah; })) + '.'];
+      },
+      arti: ['Daftar setiap kali ada yang menyetor atau memakai tabungan qurban, satu baris untuk satu transaksi.',
+        'Kolom Akun menunjukkan tempat uangnya disimpan.', 'Pilih periode qurban di bagian atas halaman.'],
+      hati: ['Tabungan Qurban adalah uang titipan jamaah, bukan uang masjid yang bebas dipakai.'] },
+    qurbanRekap: { tab: 'qurban', pilih: '.geser-panel:nth-child(2) .alat', panel: ['qurban', 1], judul: 'Rekap Qurban per orang',
+      angka: function (k) {
+        var h = Logic.rekapQurban(k.d, k.qurban), kurang = h.rows.filter(function (r) { return r.kurang; });
+        return [h.rows.length + ' penabung, saldo ' + rp(h.total.saldo) + ', kesanggupan ' + rp(h.total.sanggup) + ', kekurangan ' + rp(h.total.kurang) + '.',
+          kurang.length ? kurang.length + ' orang belum mencapai kesanggupannya.' : 'Tidak ada kekurangan dari kesanggupan yang sudah diisi.'];
+      },
+      arti: ['Satu baris untuk satu orang: berapa yang sudah ditabung, berapa kesanggupannya, dan berapa kurangnya.',
+        'Kesanggupan adalah jumlah yang disanggupi untuk qurban. Kekurangan = kesanggupan dikurangi saldo tabungan.',
+        'Ketik nama di kotak cari untuk langsung menemukan orangnya.'],
+      hati: ['Kalau kesanggupan kosong, artinya belum diisi. Kekurangannya juga kosong, dan itu bukan berarti sudah lunas.'] },
+
+    pilihPeriode: { tab: 'ringkasan', pilih: '#filter-periode', judul: 'Memilih periode',
+      angka: function (k) { return ['Sekarang yang dipilih: ' + k.label + '.']; },
+      arti: ['Periode di atas mengatur angka utama, saldo kas, daftar transaksi, utang, dan piutang.',
+        'Bisa dipilih per bulan, triwulan (TW), semester, atau tahun. Pilih "Rentang tanggal" untuk menentukan tanggal sendiri.',
+        'Beberapa kartu punya pilihan bulan sendiri di judulnya, misalnya Rutin, Tidak Rutin, Arus Kas ISRUN, dan Pencocokan Total.'],
+      hati: ['Kalau dua angka terasa tidak sama, periksa dulu apakah periode atau bulannya sama.'] }
+  };
+
+  function kalimatSisa(k, jenis, kosong) {
+    var arr = Logic.belumLunas(k.d[jenis], k.akhir).slice().sort(function (a, b) { return b.sisa - a.sisa; });
+    if (!arr.length) return [kosong];
+    return ['Sisa ' + rp(jumlah(arr, function (x) { return x.sisa; })) + ': ' + daftar(arr, 5, function (x) { return x.pihak + ' ' + rp(x.sisa); }) + '.'];
+  }
+  function daftarTransaksi(tab, sumber, field, judul, arti, hati) {
+    return { tab: tab, pilih: '.alat', judul: judul, arti: arti, hati: hati, angka: function (k) {
+      var tx = dalam(k, k.d[sumber]);
+      return ['Untuk ' + k.label + ': ' + tx.length + ' transaksi, total ' + rp(jumlah(tx, function (r) { return r[field]; })) + '.'];
+    } };
+  }
+  function daftarUtang(jenis, arti) {
+    return { tab: jenis, pilih: '.alat', judul: 'Riwayat ' + jenis, arti: arti.concat(['Label warna membedakan catatan baru dan Pelunasan. Pelunasan berarti pembayaran, sebagian atau seluruhnya.']),
+      hati: ['Halaman ini hanya menampilkan transaksi dalam periode yang dipilih. Untuk melihat sisa yang belum lunas, lihat kartunya di Ringkasan.'],
+      angka: function (k) {
+        var tx = dalam(k, k.d[jenis]);
+        var baru = jumlah(tx.filter(function (r) { return r.nominal > 0; }), function (r) { return r.nominal; });
+        var lunas = -jumlah(tx.filter(function (r) { return r.nominal < 0; }), function (r) { return r.nominal; });
+        return ['Untuk ' + k.label + ': ' + jenis + ' baru ' + rp(baru) + ', pelunasan ' + rp(lunas) + '.'];
+      } };
+  }
+
+  var DAFTAR = {
+    masuk: daftarTransaksi('penerimaan', 'penerimaan', 'jumlah', 'Daftar penerimaan',
+      ['Semua uang masuk, satu baris untuk satu transaksi, yang terbaru di atas.', 'Jenis Kas menunjukkan uang itu masuk ke kas mana. Penyetor adalah orang yang menyerahkan uangnya.',
+        'Pakai kotak cari untuk mencari nama, rincian, atau nomor bukti. Pakai pilihan jenis kas untuk melihat satu kas saja.'],
+      ['Rincian "Pindah ke …" dengan angka minus adalah uang yang dipindah ke kas lain, bukan pengeluaran.']),
+    keluar: daftarTransaksi('pengeluaran', 'pengeluaran', 'jumlah', 'Daftar pengeluaran',
+      ['Semua uang keluar, satu baris untuk satu transaksi, yang terbaru di atas.', 'Jenis Kas menunjukkan uang itu diambil dari kas mana.',
+        'Pakai kotak cari untuk mencari rincian atau nomor bukti. Pakai pilihan jenis kas untuk melihat satu kas saja.'],
+      ['Tanda minus merah di sini artinya uang keluar, bukan salah catat.']),
+    setor: daftarTransaksi('setor', 'setorCash', 'nominal', 'Setor Cash',
+      ['Catatan uang tunai yang disetorkan, lengkap dengan buktinya.'],
+      ['Setor Cash bukan pemasukan atau pengeluaran. Uangnya hanya berpindah tempat, jadi tidak mengubah saldo di Ringkasan.'])
+  };
+
+  /* ---------- topik ---------- */
+  var TOPIK = [
+    { id: 'mulai', judul: 'Cara membaca laporan ini', utama: true, langkah: [L.pilihPeriode, L.kpi, L.kas, L.posisi, L.verifikasi],
+      kata: ['cara baca', 'cara membaca', 'baca laporan', 'bingung', 'tidak paham', 'nggak paham', 'gak paham', 'mulai dari mana', 'laporan ini', 'penjelasan laporan', 'panduan', 'ringkasan'] },
+    { id: 'saldo', judul: 'Berapa uang masjid sekarang?', utama: true, langkah: [L.kpi, L.kas, L.gabungan],
+      kata: ['uang masjid', 'saldo', 'total uang', 'uang sekarang', 'uang kas', 'sisa uang', 'jumlah uang', 'jenis kas', 'kas kelompok', 'kas ppg', 'muda mudi', 'saldo gabungan', 'surplus', 'defisit', 'persentase', 'diagram'] },
+    { id: 'isrun', judul: 'Cek ISRUN', utama: true, langkah: [L.isrunSetoran, L.isrunKeluar, L.isrunPos, L.isrunRincian],
+      kata: ['isrun', 'setoran isrun', 'penyetoran', 'ku kelompok', 'setor desa', 'setoran desa', 'setoran daerah', 'setoran pusat', 'ke desa', 'ke pusat', 'ke daerah', 'per pos'] },
+    { id: 'minus', judul: 'Kenapa ada kas yang minus?', utama: true, langkah: [L.kas, L.gabungan],
+      kata: ['minus', 'kas minus', 'negatif', 'saldo minus', 'tekor', 'kas yang minus'],
+      pembuka: ['Kas minus berarti pengeluaran dari kas itu lebih besar daripada uang yang masuk ke kas itu. Kekurangannya untuk sementara memakai uang dari kas lain. Yang menunjukkan uang masjid secara keseluruhan adalah Total Seluruh Kas.'] },
+    { id: 'verifikasi', judul: 'Apa arti selisih?', utama: true, langkah: [L.verifikasi],
+      kata: ['selisih', 'verifikasi', 'cek kas', 'hasil cek', 'tidak cocok', 'uang hilang', 'aktual', 'uang fisik'] },
+    { id: 'qurban', judul: 'Tabungan qurban', utama: true, langkah: [L.qurbanRekap, L.qurbanTabungan],
+      kata: ['qurban', 'tabungan qurban', 'penabung', 'kesanggupan', 'sapi', 'kambing', 'kurang berapa'] },
+    { id: 'piutang', judul: 'Siapa yang belum lunas ke masjid?', utama: true,
+      langkah: [L.piutangRingkas, daftarUtang('piutang', ['Riwayat uang masjid yang dipinjam pihak lain, beserta pengembaliannya.'])],
+      kata: ['piutang', 'belum lunas', 'utang ke masjid', 'pinjam uang masjid', 'pinjam ke masjid', 'belum bayar', 'belum mengembalikan'] },
+    { id: 'utang', judul: 'Utang masjid',
+      langkah: [L.utangRingkas, daftarUtang('utang', ['Riwayat uang yang dipinjam masjid dari pihak lain, beserta pembayarannya.'])],
+      kata: ['utang', 'utang masjid', 'masjid punya utang', 'masjid berutang', 'pinjaman'] },
+    { id: 'penerimaan', judul: 'Uang masuk', langkah: [DAFTAR.masuk],
+      kata: ['penerimaan', 'pemasukan', 'uang masuk', 'infaq', 'sumbangan', 'donasi', 'penyetor', 'masuk dari mana'] },
+    { id: 'pengeluaran', judul: 'Uang keluar', langkah: [DAFTAR.keluar],
+      kata: ['pengeluaran', 'uang keluar', 'belanja', 'dipakai apa', 'untuk apa saja', 'biaya'] },
+    { id: 'rutin', judul: 'Pemasukan dan pengeluaran rutin', langkah: [L.rutin],
+      kata: ['rutin', 'pengeluaran rutin', 'pemasukan rutin', 'tiap bulan', 'setiap bulan', 'bulanan', 'listrik', 'marbot', 'lain lain'] },
+    { id: 'tidakrutin', judul: 'Pemasukan dan pengeluaran tidak rutin', langkah: [L.tidakrutin],
+      kata: ['tidak rutin', 'pengeluaran tidak rutin', 'pemasukan tidak rutin', 'sesekali', 'pengeluaran terbesar'] },
+    { id: 'bedaisrun', judul: 'Kenapa angka ISRUN bisa berbeda?', langkah: [L.arusisrun, L.isrunSetoran, L.isrunPos],
+      kata: ['isrun beda', 'isrun berbeda', 'isrun tidak sama', 'angka isrun', 'arus kas isrun', 'saldo isrun', 'sisa isrun', 'isrun di ringkasan'],
+      pembuka: ['Ada dua cara menghitung ISRUN. Di Ringkasan dihitung menurut tanggal uang dicatat, dari tanggal 1 sampai akhir bulan. Di halaman ISRUN dihitung per penyetoran. Uang yang datang setelah penyetoran masuk ke bulan berikutnya, jadi kedua angka itu wajar berbeda.'] },
+    { id: 'pencocokan', judul: 'Apa itu Pencocokan Total?', langkah: [L.pencocokan],
+      kata: ['pencocokan', 'pencocokan total', 'cocok', 'balance', 'seimbang'] },
+    { id: 'posisi', judul: 'Apa itu kekayaan bersih?', langkah: [L.posisi],
+      kata: ['kekayaan', 'kekayaan bersih', 'posisi keuangan', 'aset'] },
+    { id: 'pindah', judul: 'Apa itu pindah antar kas?', langkah: [L.pencocokan],
+      kata: ['pindah kas', 'pindah antar kas', 'antar kas', 'pindah ke'],
+      pembuka: ['Pindah antar kas berarti uang dipindahkan dari satu kas ke kas lain di dalam masjid. Kas asal berkurang, kas tujuan bertambah, dan total uang masjid tetap sama. Di Buku Kas buktinya ditulis "PINDAH KAS".'] },
+    { id: 'penyesuaian', judul: 'Apa itu penyesuaian saldo?', langkah: [L.pencocokan],
+      kata: ['penyesuaian', 'penyesuaian saldo', 'transaksi tidak tercatat'],
+      pembuka: ['Penyesuaian saldo dicatat bendahara untuk menyamakan catatan dengan uang yang sebenarnya, karena ada transaksi yang dulu tidak tercatat.'] },
+    { id: 'setor', judul: 'Setor Cash', langkah: [DAFTAR.setor],
+      kata: ['setor cash', 'setor tunai', 'setor uang tunai', 'cash'] },
+    { id: 'bukti', judul: 'Cara melihat bukti', langkah: [{ tab: 'pengeluaran', pilih: '.card.tabel', judul: 'Melihat bukti',
+        arti: ['Klik nomor di kolom Bukti. Foto atau kuitansinya langsung terbuka di layar.', 'Kalau tidak muncul, tekan "Buka di tab baru".', 'Halaman Penerimaan, ISRUN, Utang, Piutang, Setor Cash, dan Qurban caranya sama.'],
+        hati: ['"TANPA BUKTI" berarti transaksinya dicatat memang tanpa bukti. "PINDAH KAS" berarti uang hanya berpindah kas, jadi tidak perlu bukti.'] }],
+      kata: ['bukti', 'kwitansi', 'kuitansi', 'nota', 'struk', 'foto', 'lihat bukti'] },
+    { id: 'periode', judul: 'Cara mengganti bulan atau tahun', langkah: [L.pilihPeriode],
+      kata: ['periode', 'ganti bulan', 'pilih bulan', 'ganti tahun', 'pilih tahun', 'bulan lain', 'tanggal', 'triwulan', 'semester'] },
+    { id: 'sumber', judul: 'Dari mana data laporan ini?', langkah: [{ tab: 'ringkasan', pilih: '.top-row', judul: 'Sumber data',
+        arti: ['Semua angka diambil dari Buku Kas Masjid yang diisi bendahara.', 'Laporan ini hanya untuk dibaca, jadi tidak ada yang bisa berubah karena tombol di halaman ini.',
+          'Waktu di bawah judul menunjukkan kapan data terakhir diambil. Tekan tombol panah melingkar untuk mengambil data terbaru.'],
+        hati: ['Transaksi yang dibatalkan tidak ditampilkan. Kalau ada yang salah atau belum muncul, sampaikan ke bendahara.'] }],
+      kata: ['sumber data', 'data dari mana', 'siapa yang mengisi', 'diperbarui', 'muat ulang', 'buku kas', 'salah catat', 'dibatalkan', 'batal'] }
+  ];
+
+  /* ---------- mencocokkan pertanyaan ---------- */
+  var SAMA = { hutang: 'utang', kurban: 'qurban', infak: 'infaq', izrun: 'isrun', isroen: 'isrun', isrum: 'isrun', nggak: 'tidak', gak: 'tidak', ga: 'tidak', enggak: 'tidak', tak: 'tidak', duit: 'uang', bon: 'nota', mesjid: 'masjid' };
+  function rapikan(teks) {
+    var kata = String(teks || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(function (k) {
+      var dasar = k.length > 6 ? k.replace(/(nya|kah)$/, '') : k;
+      return SAMA[dasar] || dasar;
+    });
+    return ' ' + kata.join(' ') + ' ';
+  }
+  /* Frasa cocok utuh bernilai penuh. Frasa panjang juga cocok bila semua katanya ada walau terpisah, dengan nilai lebih kecil. */
+  function nilaiFrasa(teks, frasa) {
+    var f = rapikan(frasa), kata = f.trim().split(' ');
+    if (teks.indexOf(f) >= 0) return kata.length * kata.length;
+    return kata.length > 1 && kata.every(function (k) { return teks.indexOf(' ' + k + ' ') >= 0; }) ? kata.length * kata.length * 0.6 : 0;
+  }
+  function cariBulan(teks, tersedia) {
+    var kini = tersedia[tersedia.length - 1];
+    if (/ bulan (kemarin|lalu|sebelum) /.test(teks)) { var lalu = Logic.geserBulan(kini, -1); return tersedia.indexOf(lalu) >= 0 ? { bulan: lalu } : { takAda: namaBulan(lalu) }; }
+    if (/ bulan (ini|sekarang) /.test(teks)) return { bulan: kini };
+    for (var i = 0; i < BULAN.length; i++) {
+      var m = new RegExp(' ' + BULAN[i].toLowerCase() + '( \\d{4})? ').exec(teks);
+      if (!m) continue;
+      var akhiran = '-' + ('0' + (i + 1)).slice(-2), tahun = (m[1] || '').trim();
+      var ada = tersedia.filter(function (b) { return b.slice(4) === akhiran && (!tahun || b.slice(0, 4) === tahun); });
+      return ada.length ? { bulan: ada[ada.length - 1] } : { takAda: BULAN[i] + (tahun ? ' ' + tahun : '') };
+    }
+    return {};
+  }
+  function cari(pertanyaan, bulanTersedia) {
+    var teks = rapikan(pertanyaan), terbaik = null, nilaiTerbaik = 0;
+    TOPIK.forEach(function (t) {
+      var nilai = Math.max.apply(null, t.kata.map(function (f) { return nilaiFrasa(teks, f); }));
+      if (nilai > nilaiTerbaik) { terbaik = t; nilaiTerbaik = nilai; }
+    });
+    var b = cariBulan(teks, bulanTersedia);
+    return { topik: terbaik, bulan: b.bulan || null, bulanTakAda: b.takAda || null };
+  }
+
+  /* Seluruh ilmu sebagai teks, tanpa satu pun angka laporan: untuk diperiksa bendahara dan untuk bahan AI. */
+  function naskah() {
+    return TOPIK.map(function (t) {
+      return '## ' + t.judul + '\n' + (t.pembuka || []).join('\n') + t.langkah.map(function (l) {
+        return '\n### ' + l.judul + '\n' + l.arti.join('\n') + ((l.hati || []).length ? '\nPerhatikan: ' + l.hati.join(' ') : '');
+      }).join('\n');
+    }).join('\n\n');
+  }
+
+  /* Bahan untuk Gemini (disalin ke server oleh buat-naskah.js): tiap kartu ditulis sekali supaya hemat kuota. */
+  function bahanAI() {
+    var kartu = [], jumlahLangkah = {};
+    var topik = TOPIK.map(function (t) {
+      jumlahLangkah[t.id] = t.langkah.length;
+      t.langkah.forEach(function (l) { if (kartu.indexOf(l) < 0) kartu.push(l); });
+      return t.id + ' = ' + t.judul + (t.pembuka ? ' ' + t.pembuka.join(' ') : '') + ' Kartu: ' + t.langkah.map(function (l, i) { return (i + 1) + '. ' + l.judul; }).join('; ') + '.';
+    });
+    return { topik: jumlahLangkah, naskah: 'TOPIK\n' + topik.join('\n') + '\n\nKARTU\n' + kartu.map(function (l) {
+      return '[' + l.judul + '] ' + l.arti.concat(l.hati || []).join(' ');
+    }).join('\n') };
+  }
+
+  return { TOPIK: TOPIK, bahanAI: bahanAI, cari: cari, naskah: naskah, namaBulan: namaBulan };
+})();
+if (typeof module !== 'undefined') module.exports = Ilmu;
+</script>
+
+  <script>
 (function () {
   var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -1140,6 +1574,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
     $('isi').innerHTML = f();
     $('isi').classList.toggle('masuk-halus', !!masuk);
     pasangAlat();
+    document.dispatchEvent(new Event('laporan-digambar'));
   }
 
   /* ---------- tombol grafik (pop-up diagram garis 12 bulan) ---------- */
@@ -1949,7 +2384,185 @@ if (typeof module !== 'undefined') module.exports = Logic;
   document.addEventListener('click', function (e) { if (!e.target.closest('#diagram-kas')) bukaDiagramKas(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bukaDiagramKas(false); });
 
+  /* Pintu untuk asisten pemandu (Asisten.html). */
+  window.Laporan = {
+    esc: esc, ikon: ikon,
+    siap: function () { return !!S.data; },
+    daftarBulan: function () { return Logic.daftarBulan(S.data); },
+    konteks: function () {
+      pastikanBulanRekap();
+      var r = rentang();
+      return { d: S.data, mulai: r.mulai, akhir: r.akhir, label: r.label, bulan: S.bulanRutin, qurban: S.qurban };
+    },
+    // Hanya untuk kunjungan ini; pilihan periode yang tersimpan di perangkat tidak diubah.
+    pilihBulan: function (bulan) {
+      S.bulanRutin = bulan;
+      var p = S.data.periode.filter(function (x) { return x.mulai === bulan + '-01' && x.akhir.slice(0, 7) === bulan; })[0];
+      if (p) { S.periode = p.label; $('pilih-periode').value = p.label; }
+      render();
+    },
+    keKartu: function (langkah) {
+      if (S.tab !== langkah.tab || S.cari || S.kas || S.cariRekap) pindahTab(langkah.tab);
+      if (!langkah.panel) return;
+      S.geser[langkah.panel[0]] = langkah.panel[1];
+      pulihkanPanel();
+    }
+  };
+
   muat();
+})();
+</script>
+
+  <script>
+/* Asisten pemandu: tombol kanan bawah, memindahkan halaman ke kartu yang sedang dijelaskan.
+   Isi penjelasan ada di Ilmu.html; halaman dikendalikan lewat window.Laporan (App.html). */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var P = window.Laporan, esc = P.esc, ikon = P.ikon;
+  var tombol = $('asisten-tombol'), panel = $('asisten'), isi = $('asisten-isi');
+  var BATAS_TUNGGU_MS = 20000, urutan = 0;   // urutan: jawaban yang terlambat diabaikan
+  var JARAK_ATAS = 12, JEDA_RAPIKAN_MS = 260, rapikan = null;
+  var sesi = null;   // { topik, langkah, catatan } saat panduan berjalan
+
+  function buka(ya) {
+    panel.hidden = !ya;
+    tombol.hidden = ya;
+    tombol.setAttribute('aria-expanded', String(ya));
+    if (ya) { beranda(); return; }
+    akhiri();
+    urutan++;
+    tombol.focus({ preventScroll: true });
+  }
+  function akhiri() {
+    sesi = null;
+    document.body.classList.remove('dipandu');
+    tandai();
+  }
+
+  function daftarTopik(utama) {
+    return '<div class="as-topik">' + Ilmu.TOPIK.filter(function (t) { return !!t.utama === utama; }).map(function (t) {
+      return '<button type="button" data-topik="' + t.id + '">' + esc(t.judul) + '</button>';
+    }).join('') + '</div>';
+  }
+  function beranda(pesan) {
+    akhiri();
+    urutan++;
+    isi.innerHTML = '<p class="as-sapa">' + esc(pesan || 'Assalamu’alaikum. Mau lihat bagian apa? Saya bukakan halamannya dan jelaskan satu per satu.') + '</p>' +
+      daftarTopik(true) + '<details class="as-lain"><summary>' + ikon('kanan', 16) + 'Topik lainnya</summary>' + daftarTopik(false) + '</details>' +
+      '<p class="as-catatan">Pertanyaan yang diketik diproses oleh AI Google (Gemini). Jangan tulis data pribadi.</p>';
+    isi.scrollTop = 0;
+    $('asisten-langkah').hidden = true;
+  }
+
+  function jawab(teks) {
+    if (!teks.trim()) return;
+    if (!P.siap()) { beranda('Data laporan belum selesai dimuat. Coba lagi sebentar.'); return; }
+    akhiri();
+    $('asisten-langkah').hidden = true;
+    isi.innerHTML = '<p class="as-sapa">Sebentar, saya carikan…</p>';
+    var nomor = ++urutan;
+    var terima = function (h) {
+      if (nomor !== urutan) return;
+      urutan++;
+      if (h && h.topik) jawabAI(h); else jawabSendiri(teks, h && h.alasan);
+    };
+    setTimeout(function () { terima(null); }, BATAS_TUNGGU_MS);
+    google.script.run.withSuccessHandler(terima).withFailureHandler(function () { terima(null); }).tanyaAsisten(teks);
+  }
+  function jawabAI(h) {
+    var topik = topikDari(h.topik), ada = !h.bulan || P.daftarBulan().indexOf(h.bulan) >= 0;
+    if (!topik) { jawabSendiri(''); return; }
+    mulai(topik, ada ? h.bulan : null, ada ? null : Ilmu.namaBulan(h.bulan), h);
+  }
+  /* Tanpa AI: dicocokkan dari kata kunci. Dipakai saat AI tidak menjawab, jatahnya habis, atau tidak menemukan topik. */
+  function jawabSendiri(teks, alasan) {
+    var h = Ilmu.cari(teks, P.daftarBulan());
+    if (!h.topik && alasan === 'batas') { beranda('Jatah pertanyaan ke AI untuk saat ini sudah habis. Silakan pilih topik:'); return; }
+    if (!h.topik) { beranda('Maaf, saya belum paham pertanyaan itu, atau jawabannya tidak ada di laporan ini. Coba pilih salah satu topik:'); return; }
+    mulai(h.topik, h.bulan, h.bulanTakAda);
+  }
+  function topikDari(id) { return Ilmu.TOPIK.filter(function (t) { return t.id === id; })[0]; }
+  function mulai(topik, bulan, bulanTakAda, ai) {
+    if (!P.siap()) { beranda('Data laporan belum selesai dimuat. Coba lagi sebentar.'); return; }
+    if (bulan) P.pilihBulan(bulan);
+    var awal = ai && topik.langkah[ai.langkah - 1] ? ai.langkah - 1 : 0;
+    sesi = { topik: topik, langkah: awal, awal: awal, jawaban: ai ? ai.jawaban : '', catatan: bulanTakAda ? 'Data ' + bulanTakAda + ' tidak ada di laporan. Yang ditampilkan bulan yang sedang dipilih.' : bulan ? 'Laporan diatur ke ' + Ilmu.namaBulan(bulan) + '.' : '' };
+    document.body.classList.add('dipandu');
+    tampilkan();
+  }
+
+  function paragraf(arr, kelas) { return (arr || []).map(function (t) { return '<p' + (kelas ? ' class="' + kelas + '"' : '') + '>' + esc(t) + '</p>'; }).join(''); }
+  function tampilkan() {
+    var t = sesi.topik, n = sesi.langkah, l = t.langkah[n], akhir = n === t.langkah.length - 1;
+    P.keKartu(l);
+    isi.innerHTML = (n === sesi.awal ? paragraf(sesi.catatan ? [sesi.catatan] : [], 'as-catatan') + (sesi.jawaban ? '<div class="as-ai"><b>Jawaban AI</b>' + paragraf([sesi.jawaban]) + '</div>' : paragraf(t.pembuka)) : '') +
+      '<h3>' + esc(l.judul) + '</h3>' + '<div id="as-angka"></div>' + paragraf(l.arti) +
+      ((l.hati || []).length ? '<div class="as-hati"><b>Perhatikan</b>' + paragraf(l.hati) + '</div>' : '');
+    isi.scrollTop = 0;
+    isiAngka();
+    $('asisten-langkah').hidden = false;
+    $('as-posisi').textContent = t.langkah.length > 1 ? (n + 1) + ' dari ' + t.langkah.length : '';
+    $('as-mundur').textContent = n ? 'Kembali' : 'Topik lain';
+    $('as-maju').textContent = akhir ? 'Selesai' : 'Lanjut';
+    gulir();
+    // Tinggi panel geser berubah dengan animasi singkat; posisi dirapikan sekali lagi sesudahnya.
+    clearTimeout(rapikan);
+    rapikan = setTimeout(function () { if (sesi) gulir(); }, JEDA_RAPIKAN_MS);
+  }
+  function isiAngka() {
+    var l = sesi.topik.langkah[sesi.langkah];
+    $('as-angka').innerHTML = paragraf(l.angka ? l.angka(P.konteks()) : []);
+  }
+
+  function elemen(l) {
+    if (l.pilih) return document.querySelector(l.pilih);
+    return Array.prototype.filter.call(document.querySelectorAll('#isi .card'), function (c) {
+      var h = c.querySelector('h2');
+      return h && h.textContent.trim().indexOf(l.kartu) === 0;
+    })[0];
+  }
+  function tandai() {
+    Array.prototype.forEach.call(document.querySelectorAll('.disorot'), function (e) { e.classList.remove('disorot'); });
+    if (!sesi) return null;
+    var e = elemen(sesi.topik.langkah[sesi.langkah]);
+    if (e) e.classList.add('disorot');
+    return e;
+  }
+  /* Bar yang menempel di atas layar dan akan menutupi kartu. */
+  function tinggiPenutup(e) {
+    var blok = e.closest('.geser'), pilihan = blok && blok.querySelector('.geser-tombol');
+    return document.querySelector('.tabbar').offsetHeight + (pilihan ? pilihan.offsetHeight + JARAK_ATAS : 0);
+  }
+  function gulir() {
+    var l = sesi.topik.langkah[sesi.langkah], e = tandai();
+    if (!e) return;
+    var lipat = l.buka && document.querySelector(l.buka);
+    if (lipat) lipat.open = true;
+    var atas = e.getBoundingClientRect().top + window.scrollY - tinggiPenutup(e) - JARAK_ATAS;
+    window.scrollTo({ top: Math.max(0, atas), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  tombol.onclick = function () { buka(true); $('asisten-tutup').focus({ preventScroll: true }); };
+  $('asisten-tutup').onclick = function () { buka(false); };
+  $('as-mundur').onclick = function () { if (sesi.langkah) { sesi.langkah--; tampilkan(); } else beranda(); };
+  $('as-maju').onclick = function () {
+    if (sesi.langkah < sesi.topik.langkah.length - 1) { sesi.langkah++; tampilkan(); } else beranda('Selesai. Ada lagi yang mau dilihat?');
+  };
+  isi.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-topik]');
+    if (b) mulai(topikDari(b.getAttribute('data-topik')));
+  });
+  $('asisten-tanya').onsubmit = function (e) {
+    e.preventDefault();
+    var kotak = $('as-teks');
+    jawab(kotak.value);
+    kotak.value = ''; kotak.blur();
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !panel.hidden && !document.body.classList.contains('modal-terbuka')) buka(false);
+  });
+  // Halaman digambar ulang (ganti bulan, periode, cari): sorotan dan angka disesuaikan.
+  document.addEventListener('laporan-digambar', function () { if (sesi && $('as-angka')) { tandai(); isiAngka(); } });
 })();
 </script>
 
