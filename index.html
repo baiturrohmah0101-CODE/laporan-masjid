@@ -273,6 +273,7 @@ table.data tfoot td.c-jml:not(.pos):not(.neg), table.data tfoot td.c-jml > .num:
 .lagi:hover { background: var(--surface-3); }
 .tautan { align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; padding: 4px 0; border: 0; background: none; cursor: pointer;
   font: 700 14px/20px var(--isi); letter-spacing: .1px; color: var(--secondary); }
+.tautan.sebaris { display: inline; margin: 0; padding: 0; font: inherit; font-weight: 700; text-decoration: underline; }
 .tautan:hover { color: var(--primary); text-decoration: underline; }
 .akun-cek { margin-top: 4px; } .akun-cek summary { cursor: pointer; padding: 8px 0; font-size: 14px; font-weight: 700; color: var(--secondary); }
 
@@ -305,12 +306,39 @@ table.tiga-bulan td.c-graf { width: 1%; text-align: right; }
 .tr-total .num { margin-right: auto; font: 600 20px/26px var(--judul); }
 @media (max-width: 899px) { .tr-grid { grid-template-columns: minmax(0, 1fr); } .tr-kolom { order: var(--urutan); } }
 
+/* Lain-lain yang bisa diketuk */
+.lain-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: -5px 0 -5px -4px; padding: 0 8px 0 0; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer; font: inherit; color: var(--secondary); text-decoration: underline; text-underline-offset: 3px; }
+.lain-btn .ikon, .tr-lain summary .ikon { transition: transform 240ms cubic-bezier(.2, 0, 0, 1); }
+.lain-btn[aria-expanded="true"] .ikon, .tr-lain details[open] summary .ikon { transform: rotate(90deg); }
+.lain-isi h4 { margin: 8px 0 2px; font-size: 13px; line-height: 19px; }
+.lain-tx { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 19px; }
+.lain-tx li, .tr-daftar .lain-tx li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--border); }
+.lain-tx li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.lain-tx .num { font-weight: 700; }
+.tr-lain summary { display: flex; align-items: flex-start; gap: 4px; cursor: pointer; list-style: none; }
+.tr-lain summary::-webkit-details-marker { display: none; }
+.lain-isi td { background: var(--surface-2); }
+.card:not(.tabel) table.data .lain-isi td { padding: 4px 12px 12px; }
+
+/* Pencocokan total */
+table.cocok td.c-judul { overflow-wrap: anywhere; }
+table.cocok tbody td.c-meta { font-size: 16px; line-height: 22px; }
+table.cocok tfoot td.c-meta { font: 600 20px/26px var(--judul); }
+.kotak-cocok { margin: 16px 0 0; } .kotak-cocok .lencana { margin-left: 4px; }
+@media (max-width: 759px) {
+  table.cocok td.c-judul { grid-column: 1 / -1; margin-bottom: 4px; }
+  table.cocok td.c-meta[data-l], table.cocok tfoot td.c-meta[data-l] { display: flex; justify-content: space-between; font: 400 14px/22px var(--isi); }
+  table.cocok td.c-meta > .num { font-weight: 700; }
+}
+
 /* Rekap ISRUN */
 .rekap-judul { margin: 0; padding-top: 4px; font: 700 12px/16px var(--isi); letter-spacing: .2px; color: var(--muted); }
 section + section > .rekap-judul { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 .rekap-desa { margin: 0; padding: 0; list-style: none; counter-reset: pos; }
 .rekap-desa li { counter-increment: pos; display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
 .rekap-desa li:first-child { border-top: 0; }
+.tgl-keluar { display: block; color: var(--muted); font-size: 13px; }
+.baris.baris-tgl { margin-bottom: 8px; border: 0; }
 .rekap-desa li::before { content: counter(pos) "."; min-width: 18px; color: var(--muted); }
 .rekap-desa li > span:first-of-type { flex: 1; min-width: 0; }
 .rekap-desa li > .num { font-weight: 700; }
@@ -594,7 +622,7 @@ var Logic = (function () {
   /* RUTIN: per pos di sheet Pantauan Rutin, nilai 12 bulan terakhir (tabel memakai 3 terakhir). */
   function rutin(d, bulan) {
     if (!d.pantauanRutin) return null;
-    var bl = nBulan(bulan, N_RIWAYAT);
+    var bl = nBulan(bulan, N_RIWAYAT), golonganDari = penggolong(d);
     var item = d.pantauanRutin.filter(function (it) { return it.aktif; });
     var pos = {}, urut = [];
     item.forEach(function (it) {
@@ -611,7 +639,8 @@ var Logic = (function () {
         var n = tx.filter(function (r) { return r.tanggal && r.tanggal.slice(0, 7) === bulan; }).length;
         return { pos: p.pos, nilai: nilai, nIni: n };
       });
-      return { rows: rows, total: bl.map(function (_, i) { return jumlahkan(rows, function (r) { return r.nilai[i]; }); }) };
+      var lain = kumpulLain(src, jenis, golonganDari, 'rutinLain', bl);
+      return { rows: rows, lain: lain, total: bl.map(function (_, i) { return lain.nilai[i] + jumlahkan(rows, function (r) { return r.nilai[i]; }); }) };
     };
     return { bulan: bl, masuk: grup('Penerimaan'), keluar: grup('Pengeluaran') };
   }
@@ -639,14 +668,57 @@ var Logic = (function () {
     });
   }
 
+  /* Golongan satu transaksi. Urutan pemeriksaan penting: tiap transaksi hanya masuk SATU golongan,
+     sehingga jumlah semua golongan selalu sama dengan total Buku Kas. */
+  function penggolong(d) {
+    var item = (d.pantauanRutin || []).filter(function (it) { return it.aktif; }), aturan = aturanKecuali(d);
+    return function (jenis, r) {
+      if (cocokRutin(item, jenis, r)) return 'rutin';
+      if (r.kas === KAS_ISRUN) return 'isrun';
+      if (norm(r.bukti) === 'pindah kas') return 'pindah';
+      if (norm(r.jenis) === 'tidak rutin' && !dikecualikan(aturan, jenis, r.rincian)) return 'tidak';
+      if (norm(r.rincian).indexOf('penyesuaian') === 0) return 'penyesuaian';
+      if (norm(r.kas) === 'tabungan qurban') return 'qurban';
+      return norm(r.jenis) === 'tidak rutin' ? 'tidakLain' : 'rutinLain';
+    };
+  }
+
+  /* "Lain-lain": transaksi satu golongan, terbesar di atas, beserta jumlah per bulan. */
+  function kumpulLain(src, jenis, golonganDari, id, bl) {
+    var tx = src.filter(function (r) { return r.tanggal && bl.indexOf(r.tanggal.slice(0, 7)) >= 0 && golonganDari(jenis, r) === id; })
+      .sort(function (x, y) { return Math.abs(y.jumlah) - Math.abs(x.jumlah) || (x.tanggal < y.tanggal ? 1 : -1); });
+    return { tx: tx, nilai: seri(tx, bl) };
+  }
+
+  /* Pencocokan satu bulan ('yyyy-MM'): saldo awal + semua golongan = saldo akhir Buku Kas. */
+  var URUTAN_GOLONGAN = ['rutin', 'tidak', 'isrun', 'qurban', 'pindah', 'penyesuaian'];
+  var INDUK_GOLONGAN = { rutinLain: 'rutin', tidakLain: 'tidak' };   // Lain-lain dihitung di kartu induknya
+  function pencocokan(d, bulan) {
+    var golonganDari = penggolong(d), peta = {};
+    var golongan = URUTAN_GOLONGAN.map(function (id) { return (peta[id] = { id: id, masuk: 0, keluar: 0 }); });
+    var tambah = function (arr, jenis, arah) {
+      arr.forEach(function (r) {
+        if (!aktif(r) || !r.tanggal || r.tanggal.slice(0, 7) !== bulan) return;
+        var id = golonganDari(jenis, r);
+        peta[INDUK_GOLONGAN[id] || id][arah] += r.jumlah;
+      });
+    };
+    tambah(d.penerimaan, 'Penerimaan', 'masuk');
+    tambah(d.pengeluaran, 'Pengeluaran', 'keluar');
+    var kas = saldoPerKas(d, bulan + '-01', bulan + '-31').total;
+    var masuk = jumlahkan(golongan, function (g) { return g.masuk; }), keluar = jumlahkan(golongan, function (g) { return g.keluar; });
+    return { golongan: golongan, awal: kas.awal, masuk: masuk, keluar: keluar, akhir: kas.akhir,
+      cocok: Math.abs(masuk - kas.masuk) < 1 && Math.abs(keluar - kas.keluar) < 1 };
+  }
+
   function tidakRutin(d, bulan) {
-    var aturan = aturanKecuali(d);
+    var golonganDari = penggolong(d);
     var bl = nBulan(bulan, N_RIWAYAT), tiga = bl.slice(-3);
     var grup = function (jenis) {
       var src = (jenis === 'Penerimaan' ? d.penerimaan : d.pengeluaran).filter(function (r) {
-        return aktif(r) && r.tanggal && bl.indexOf(r.tanggal.slice(0, 7)) >= 0 && norm(r.jenis) === 'tidak rutin' &&
-          !dikecualikan(aturan, jenis, r.rincian);
+        return aktif(r) && r.tanggal && bl.indexOf(r.tanggal.slice(0, 7)) >= 0 && golonganDari(jenis, r) === 'tidak';
       });
+      var lain = kumpulLain((jenis === 'Penerimaan' ? d.penerimaan : d.pengeluaran).filter(aktif), jenis, golonganDari, 'tidakLain', bl);
       var peta = {}, urut = [];
       src.forEach(function (r) {
         var k = norm(r.rincian) || '(tanpa rincian)';
@@ -661,9 +733,10 @@ var Logic = (function () {
           return { pos: r.pos, jumlah: jumlahkan(tx, function (t) { return t.jumlah; }), n: tx.length };
         }).filter(function (x) { return x.n > 0; })
           .sort(function (x, y) { return y.jumlah - x.jumlah || x.pos.localeCompare(y.pos); });
-        return { bulan: b, items: items, total: jumlahkan(items, function (x) { return x.jumlah; }) };
+        var lainTx = lain.tx.filter(function (t) { return t.tanggal.slice(0, 7) === b; }), jumlahLain = jumlahkan(lainTx, function (t) { return t.jumlah; });
+        return { bulan: b, items: items, lain: { tx: lainTx, jumlah: jumlahLain }, total: jumlahLain + jumlahkan(items, function (x) { return x.jumlah; }) };
       });
-      return { bulanan: bulanan, total: bl.map(function (_, i) { return jumlahkan(semuaRows, function (r) { return r.nilai[i]; }); }) };
+      return { bulanan: bulanan, total: bl.map(function (_, i) { return lain.nilai[i] + jumlahkan(semuaRows, function (r) { return r.nilai[i]; }); }) };
     };
     return { bulan: bl, masuk: grup('Penerimaan'), keluar: grup('Pengeluaran') };
   }
@@ -709,6 +782,7 @@ var Logic = (function () {
     var total = function (id) { return jumlahkan(k[id], function (r) { return r.jumlah; }); };
     var kas = saldoPerKas({ kasList: [KAS_ISRUN], saldoAwal: d.saldoAwal, penerimaan: d.penerimaan, pengeluaran: d.pengeluaran }, mulai, akhir).rows[0];
     return { kelompok: k, saldo: { awal: kas.awal, setoran: total('setoran'), lain: total('lain'),
+      dariKas: jumlahkan(k.lain, function (r) { return norm(r.bukti) === 'pindah kas' ? r.jumlah : 0; }),   // bagian dari "lain"
       bagi: total('bagi'), keluar: total('keluar'), akhir: kas.akhir } };
   }
 
@@ -766,6 +840,10 @@ var Logic = (function () {
       setoran: jumlahkan(setoran, function (r) { return r.jumlah; }) };
   }
 
+  function tanggalUnik(tx) {
+    return tx.map(function (r) { return r.tanggal; }).filter(function (t, i, semua) { return semua.indexOf(t) === i; }).sort();
+  }
+
   /* Pengeluaran ISRUN satu bulan ('yyyy-MM'), dari kas mana pun, disusun seperti formulir.
      Pos yang belum ada di Buku Kas diisi dari sheet "Rekap ISRUN" (arah Keluar), bila ada. */
   function rekapIsrunDesa(d, bulan) {
@@ -778,20 +856,22 @@ var Logic = (function () {
       return { nama: g.nama, opsional: !!g.opsional, items: g.items.map(function (it) {
         var kunci = norm(it.rincian);
         dikenal[kunci] = true;
-        var jumlah = jumlahkan(tx.filter(function (r) { return norm(r.rincian) === kunci; }), jml);
+        var txPos = tx.filter(function (r) { return norm(r.rincian) === kunci; });
+        var jumlah = jumlahkan(txPos, jml);
         if (!jumlah && formulir[it.label]) { jumlah = formulir[it.label]; dariFormulir += jumlah; }
-        return { label: it.label, jumlah: jumlah };
+        return { label: it.label, jumlah: jumlah, tanggal: tanggalUnik(txPos) };
       }) };
     }).filter(function (g) { return !g.opsional || g.items.some(function (it) { return it.jumlah; }); });
     var lain = {};
     tx.filter(function (r) { return !dikenal[norm(r.rincian)]; }).forEach(function (r) {
       var k = norm(r.rincian);
-      if (!lain[k]) lain[k] = { label: r.rincian || '(tanpa rincian)', jumlah: 0 };
+      if (!lain[k]) lain[k] = { label: r.rincian || '(tanpa rincian)', jumlah: 0, tx: [] };
       lain[k].jumlah += r.jumlah;
+      lain[k].tx.push(r);
     });
-    var itemLain = Object.keys(lain).map(function (k) { return lain[k]; });
+    var itemLain = Object.keys(lain).map(function (k) { return { label: lain[k].label, jumlah: lain[k].jumlah, tanggal: tanggalUnik(lain[k].tx) }; });
     if (itemLain.length) grup.push({ nama: 'LAINNYA', items: itemLain });
-    return { grup: grup, total: jumlahkan(tx, jml) + dariFormulir, dariFormulir: dariFormulir, dariKasLain: jumlahkan(tx.filter(function (r) { return r.kas !== KAS_ISRUN; }), jml) };
+    return { grup: grup, tanggal: tanggalUnik(tx), total: jumlahkan(tx, jml) + dariFormulir, dariFormulir: dariFormulir, dariKasLain: jumlahkan(tx.filter(function (r) { return r.kas !== KAS_ISRUN; }), jml) };
   }
 
   /* "November 2026" -> angka urutan; teks lain -> Infinity (ditaruh terakhir). */
@@ -816,7 +896,7 @@ var Logic = (function () {
     });
   }
 
-  return { isrun: isrun, rekapIsrunDesa: rekapIsrunDesa, rekapIsrunMasuk: rekapIsrunMasuk, POS_MASUK_ISRUN: POS_MASUK_ISRUN, REKAP_ISRUN: REKAP_ISRUN, setoranIsrunPerBulan: setoranIsrunPerBulan, aktif: aktif, rutin: rutin, tidakRutin: tidakRutin, dikecualikan: dikecualikan, aturanKecuali: aturanKecuali, daftarBulan: daftarBulan, geserBulan: geserBulan, antara: antara, saldoPerKas: saldoPerKas, posisi: posisi,
+  return { pencocokan: pencocokan, isrun: isrun, rekapIsrunDesa: rekapIsrunDesa, rekapIsrunMasuk: rekapIsrunMasuk, POS_MASUK_ISRUN: POS_MASUK_ISRUN, REKAP_ISRUN: REKAP_ISRUN, setoranIsrunPerBulan: setoranIsrunPerBulan, aktif: aktif, rutin: rutin, tidakRutin: tidakRutin, dikecualikan: dikecualikan, aturanKecuali: aturanKecuali, daftarBulan: daftarBulan, geserBulan: geserBulan, antara: antara, saldoPerKas: saldoPerKas, posisi: posisi,
     belumLunas: belumLunas, cekKas: cekKas, periodeQurban: periodeQurban, rekapQurban: rekapQurban };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
@@ -1011,6 +1091,23 @@ if (typeof module !== 'undefined') module.exports = Logic;
   }
 
   /* ---------- tabel 3 bulan (dipakai rutin & tidak rutin) ---------- */
+  function daftarTx(tx) {
+    return '<ul class="lain-tx">' + tx.map(function (r) {
+      return '<li><span><span class="muted">' + esc(tgl(r.tanggal)) + '</span> ' + esc(r.rincian || '(tanpa rincian)') + '</span>' + rpWarna(r.jumlah) + '</li>';
+    }).join('') + '</ul>';
+  }
+  /* Baris "Lain-lain" di bawah daftar rutin; diketuk untuk membuka transaksi 3 bulan yang tampil. */
+  function barisLain(lain, sel, tombol, bulan) {
+    var v = lain.nilai.slice(-3);
+    var isi = bulan.slice().reverse().map(function (b) {
+      var tx = lain.tx.filter(function (r) { return r.tanggal.slice(0, 7) === b; });
+      return tx.length ? '<h4>' + esc(namaBulan(b)) + '</h4>' + daftarTx(tx) : '';
+    }).join('');
+    var nama = isi ? '<button type="button" class="lain-btn" data-lain aria-expanded="false">' + ikon('kanan', 18) + 'Lain-lain</button>' : 'Lain-lain';
+    return '<tr class="baris-lain"><td class="c-judul">' + nama + '</td>' + sel(v[0], 0) + sel(v[1], 1) + sel(v[2], 2, true) + '<td class="c-graf">' + tombol + '</td></tr>' +
+      (isi ? '<tr class="lain-isi" hidden><td colspan="5">' + isi + '</td></tr>' : '');
+  }
+
   // g.rows[].nilai & g.total berisi 12 bulan; tabel menampilkan 3 terakhir.
   function tabelTigaBulan(g, judul, jenis, bulan12, grafikPerBaris) {
     var bulan = bulan12.slice(-3);
@@ -1026,6 +1123,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
         sel(v[0], 0) + sel(v[1], 1) + sel(v[2], 2, true) +
         '<td class="c-graf">' + (grafikPerBaris ? tombolGrafik(r.nilai, bulan12, jenis, r.pos) : '') + '</td></tr>';
     }).join('') : '<tr><td class="c-judul muted" colspan="5">Tidak ada transaksi dalam 3 bulan ini.</td></tr>';
+    body += barisLain(g.lain, sel, tombolGrafik(g.lain.nilai, bulan12, jenis, 'Lain-lain ' + judul.toLowerCase() + ' rutin'), bulan);
     var t = akhir3(g.total);
     var foot = '<tr><td class="c-rin">Total ' + judul.toLowerCase() + '</td>' +
       '<td class="c-meta kanan num" data-l="' + esc(lbl[0]) + '">' + rp(t[0]) + '</td>' +
@@ -1041,10 +1139,12 @@ if (typeof module !== 'undefined') module.exports = Logic;
   function kolomBulanan(g, judul, jenis, bulan12) {
     var hariIniBln = S.data.hariIni.slice(0, 7);
     var kolom = g.bulanan.map(function (m, i) {
-      var isi = m.items.length ? '<ol class="tr-daftar">' + m.items.map(function (x) {
+      var lain = '<div class="tr-nama">Lain-lain</div><div class="tr-jml num">' + rp(m.lain.jumlah) + '</div>';
+      if (m.lain.tx.length) lain = '<details><summary>' + ikon('kanan', 18) + '<span>' + lain + '</span></summary>' + daftarTx(m.lain.tx) + '</details>';
+      var isi = (m.items.length ? '' : '<div class="tr-kosong">Tidak ada transaksi lain.</div>') + '<ol class="tr-daftar">' + m.items.map(function (x) {
         return '<li><div class="tr-nama">' + esc(x.pos) + (x.n > 1 ? ' <span class="kecil muted">· ' + x.n + '×</span>' : '') + '</div>' +
           '<div class="tr-jml num">' + rp(x.jumlah) + '</div></li>';
-      }).join('') + '</ol>' : '<div class="tr-kosong">Tidak ada transaksi.</div>';
+      }).join('') + '<li class="tr-lain">' + lain + '</li></ol>';
       var kini = i === g.bulanan.length - 1;
       return '<section class="tr-kolom' + (kini ? ' kini' : '') + '" style="--urutan:' + (g.bulanan.length - 1 - i) + '">' +
         '<h4>' + esc(namaBulan(m.bulan)) + (m.bulan === hariIniBln ? '*' : '') + ' <span class="kecil muted">' + m.items.length + ' rincian</span></h4>' +
@@ -1075,17 +1175,69 @@ if (typeof module !== 'undefined') module.exports = Logic;
       rutin = '<div class="card"><h2>Pemasukan & Pengeluaran Rutin ' + pilihBulan(daftar) + '</h2>' +
         tabelTigaBulan(R.masuk, 'Pemasukan', 'masuk', R.bulan, true) +
         tabelTigaBulan(R.keluar, 'Pengeluaran', 'keluar', R.bulan, true) + catatanBerjalan +
-        '<p class="catatan">Daftar pos diatur bendahara di sheet "Pantauan Rutin".</p></div>';
+        '<p class="catatan">Daftar pos diatur bendahara di sheet "Pantauan Rutin". Transaksi rutin yang tidak ada di daftar itu masuk "Lain-lain"; ketuk untuk melihat isinya. ' +
+        'Setoran ISRUN, Tabungan Qurban, penyesuaian saldo, dan pindah antar kas dihitung di Pencocokan Total.</p></div>';
     }
     var T = Logic.tidakRutin(d, S.bulanRutin);
     var tidak = '<div class="card"><h2>Pemasukan & Pengeluaran Tidak Rutin ' + pilihBulan(daftar) + '</h2>' +
       kolomBulanan(T.masuk, 'Pemasukan', 'masuk', T.bulan) +
       kolomBulanan(T.keluar, 'Pengeluaran', 'keluar', T.bulan) + catatanBerjalan +
       '<p class="catatan">Transaksi berjenis "Tidak Rutin" di sheet Penerimaan / Pengeluaran; tiap bulan diurutkan dari yang terbesar. ' +
-      'Dikecualikan: ' + Logic.aturanKecuali(d).map(function (a) {
+      'Yang dikecualikan masuk "Lain-lain", atau ke Pencocokan Total bila berupa penyesuaian saldo atau pindah antar kas. Dikecualikan: ' + Logic.aturanKecuali(d).map(function (a) {
         return '"' + esc(a.teks) + (/^diawali/i.test(a.cara) ? '…' : '') + '"' + (/^mengandung/i.test(a.cara) ? ' (mengandung)' : '');
       }).join(', ') + (d.pengecualian ? ' (sheet "Pengecualian Tidak Rutin").' : ' (aturan bawaan; buat sheet "Pengecualian Tidak Rutin" untuk mengubahnya).') + '</p></div>';
-    return rutin + tidak;
+    return rutin + tidak + kartuRingkasIsrun(daftar) + kartuPencocokan(daftar);
+  }
+
+  /* ---------- ISRUN & pencocokan total di Ringkasan ---------- */
+  var BARIS_ISRUN = [
+    { l: 'Saldo awal', f: 'awal' }, { l: 'Setoran masuk', f: 'setoran', g: 'masuk' }, { l: 'Masuk dari kas lain', f: 'dariKas', g: 'masuk' },
+    { l: 'Penyesuaian & lainnya', f: 'sisaLain', g: 'masuk', opsional: true },
+    { l: 'Keluar ke kas lain (dibagikan)', f: 'bagi', g: 'keluar' }, { l: 'Disetor ke pusat, daerah & desa', f: 'keluar', g: 'keluar' }
+  ];
+  function kartuRingkasIsrun(daftar) {
+    var bulan = [-2, -1, 0].map(function (n) { return Logic.geserBulan(S.bulanRutin, n); });
+    var saldo = bulan.map(function (b) { return Logic.isrun(S.data, b + '-01', b + '-31').saldo; });
+    saldo.forEach(function (s) { s.sisaLain = s.lain - s.dariKas; });
+    var lbl = bulan.map(function (b) { return namaBulan(b, true) + (b === S.data.hariIni.slice(0, 7) ? '*' : ''); });
+    var sel = function (f, gaya) {
+      return saldo.map(function (s, i) {
+        return i < 2 ? '<td class="c-meta kanan num" data-l="' + esc(lbl[i]) + '">' + nilaiTanda(s[f], gaya) + '</td>'
+          : '<td class="c-jml kanan">' + nilaiTanda(s[f], gaya) + '</td>';
+      }).join('');
+    };
+    return '<div class="card"><h2>Arus Kas ISRUN per Bulan ' + pilihBulan(daftar) + '</h2><p class="catatan" style="margin:0 0 12px">Dihitung tanggal 1 sampai akhir bulan, menurut tanggal uang dicatat. Ini bukan ringkasan per penyetoran. Untuk ringkasan per penyetoran, lihat <button type="button" class="tautan sebaris" data-ke-tab="isrun">sheet ISRUN</button>.</p><table class="data tiga-bulan"><thead><tr><th class="lebar">Arus Saldo ISRUN</th>' +
+      lbl.map(function (t) { return '<th class="kanan">' + esc(t) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      BARIS_ISRUN.filter(function (b) { return !b.opsional || saldo.some(function (s) { return s[b.f]; }); }).map(function (b) {
+        return '<tr><td class="c-judul">' + b.l + '</td>' + sel(b.f, b.g) + '</tr>';
+      }).join('') + '</tbody><tfoot><tr><td class="c-rin">Sisa Saldo ISRUN</td>' + sel('akhir') + '</tr></tfoot></table>' +
+      '<p class="catatan">Yang dibagikan ke kas lain muncul lagi sebagai pemasukan "(isrun) …" di bagian Rutin.</p>' +
+      '<button type="button" class="tautan" data-ke-tab="isrun">Lihat ISRUN per penyetoran ' + ikon('panah', 14) + '</button></div>';
+  }
+
+  var NAMA_GOLONGAN = { rutin: 'Rutin', tidak: 'Tidak rutin', isrun: 'ISRUN', qurban: 'Tabungan Qurban', pindah: 'Pindah antar kas',
+    penyesuaian: 'Penyesuaian saldo' };
+  function kartuPencocokan(daftar) {
+    var h = Logic.pencocokan(S.data, S.bulanRutin);
+    var baris = function (nama, masuk, keluar, ket) {
+      return '<tr><td class="c-judul">' + esc(nama) + (ket ? '<div class="kecil muted">' + ket + '</div>' : '') + '</td>' +
+        '<td class="c-meta kanan num" data-l="Pemasukan">' + nilaiTanda(masuk, 'masuk') + '</td>' +
+        '<td class="c-meta kanan num" data-l="Pengeluaran">' + nilaiTanda(keluar, 'keluar') + '</td></tr>';
+    };
+    var ket = {
+      rutin: 'Termasuk Lain-lain', tidak: 'Termasuk Lain-lain',
+      isrun: 'Setoran dan uang masuk dari kas lain, dikurangi yang keluar ke kas lain',
+      pindah: 'Keluar dari kas lain ke ISRUN; masuknya sudah terhitung di baris ISRUN'
+    };
+    return '<div class="card"><h2>Pencocokan Total ' + pilihBulan(daftar) + '</h2>' +
+      '<table class="data cocok"><thead><tr><th>Bagian</th><th class="kanan">Pemasukan</th><th class="kanan">Pengeluaran</th></tr></thead><tbody>' +
+      h.golongan.filter(function (g) { return g.masuk || g.keluar || g.id === 'pindah'; }).map(function (g) { return baris(NAMA_GOLONGAN[g.id], g.masuk, g.keluar, ket[g.id]); }).join('') +
+      '</tbody><tfoot>' + baris('Total ' + namaBulan(S.bulanRutin), h.masuk, h.keluar) + '</tfoot></table>' +
+      '<div class="kotak kotak-cocok"><div class="baris"><span>Saldo awal bulan</span>' + rpWarna(h.awal) + '</div>' +
+      '<div class="baris"><span>Pemasukan</span>' + nilaiTanda(h.masuk, 'masuk') + '</div><div class="baris"><span>Pengeluaran</span>' + nilaiTanda(h.keluar, 'keluar') + '</div>' +
+      '<div class="baris tebal"><span>Saldo semua kas <span class="lencana' + (h.cocok ? '' : ' waspada') + '">' + (h.cocok ? ikon('cocok', 13) + 'Cocok' : 'Tidak cocok') +
+      '</span></span>' + rpWarna(h.awal + h.masuk - h.keluar) + '</div></div>' +
+      '<p class="catatan">Semua transaksi bulan ini dibagi ke bagian di atas, masing-masing dihitung sekali. "Cocok" berarti jumlahnya sama dengan Buku Kas.</p></div>';
   }
 
   /* ---------- RINGKASAN ---------- */
@@ -1278,53 +1430,57 @@ if (typeof module !== 'undefined') module.exports = Logic;
     { id: 'lain', gaya: 'masuk', label: 'Penyesuaian & lainnya' }
   ];
 
-  function kartuSaldoIsrun(s, label) {
-    var baris = function (teks, nilai, gaya, kls) {
-      return '<div class="baris' + (kls || '') + '"><span>' + teks + '</span>' + nilaiTanda(nilai, gaya) + '</div>';
-    };
-    return '<div class="card"><h2>Saldo ISRUN <small>' + esc(label) + '</small></h2>' +
-      baris('Saldo awal', s.awal) + baris('Ditambah: setoran masuk', s.setoran, 'masuk') +
-      (s.lain ? baris('Ditambah: penyesuaian & lainnya', s.lain, 'masuk') : '') +
-      baris('Dikurangi: dibagikan ke kas lain', s.bagi, 'keluar') + baris('Dikurangi: pengeluaran', s.keluar, 'keluar') +
-      baris('Sisa Saldo ISRUN', s.akhir, '', ' tebal') + '</div>';
-  }
-
   function kartuSetoranPerBulan(rows) {
-    var isi = rows.length ? '<table class="data"><thead><tr><th>Bulan setoran</th><th>Banyaknya</th><th class="kanan">Jumlah</th></tr></thead><tbody>' +
+    var isi = rows.length ? '<table class="data"><thead><tr><th>Penyetoran bulan</th><th>Banyaknya</th><th class="kanan">Jumlah</th></tr></thead><tbody>' +
       rows.map(function (x) {
         return '<tr><td class="c-judul">' + esc(x.periode || '(bulan belum diisi)') + '</td><td class="c-meta">' + x.n +
           ' setoran</td><td class="c-jml kanan">' + nilaiTanda(x.jumlah, 'masuk') + '</td></tr>';
       }).join('') + '</tbody><tfoot><tr><td class="c-rin" colspan="2">Total</td><td class="c-jml kanan num">' +
       rp(jumlah(rows, function (x) { return x.jumlah; })) + '</td></tr></tfoot></table>'
       : '<div class="kosong">Belum ada setoran ISRUN.</div>';
-    return '<div class="card"><h2>Setoran per Bulan <small>semua bulan</small></h2>' + isi +
-      '<p class="catatan">Menurut bulan setoran, bukan tanggal uang diterima: setoran setelah tanggal batas ke desa dihitung bulan berikutnya. Tidak mengikuti pilihan Periode di atas.</p></div>';
+    return '<div class="card"><h2>ISRUN per Penyetoran <small>semua penyetoran</small></h2>' + isi +
+      '<p class="catatan">Uang yang diterima setelah tanggal penyetoran ke desa dihitung untuk penyetoran bulan berikutnya, jadi angkanya bisa berbeda dengan Arus Kas ISRUN per Bulan di Ringkasan. Tidak mengikuti pilihan Periode di atas.</p></div>';
   }
 
-  function daftarPos(grup) {
+  /* keterangan(pos) boleh mengembalikan teks kecil di bawah nama pos. */
+  function daftarPos(grup, keterangan) {
     return '<div class="kotak">' + grup.map(function (g) {
       return '<section><h3 class="rekap-judul">' + esc(g.nama) + '</h3><ol class="rekap-desa">' + g.items.map(function (x) {
-        return '<li><span>' + esc(x.label) + '</span>' + rpWarna(x.jumlah) + '</li>';
+        var ket = keterangan ? keterangan(x) : '';
+        return '<li><span>' + esc(x.label) + (ket ? '<small class="tgl-keluar">' + esc(ket) + '</small>' : '') + '</span>' + rpWarna(x.jumlah) + '</li>';
       }).join('') + '</ol></section>';
     }).join('') + '</div>';
   }
 
   function kartuMasukPerPos() {
     var h = Logic.rekapIsrunMasuk(S.data, S.bulanRutin);
-    var judul = '<div class="card"><h2>ISRUN Masuk per Pos <small>' + esc(namaBulan(S.bulanRutin)) + '</small></h2>';
+    var judul = '<div class="card"><h2>ISRUN Masuk per Pos <small>Rekap oleh KU Kelompok · penyetoran ' + esc(namaBulan(S.bulanRutin)) + '</small></h2>';
     if (!h) return judul + '<div class="kosong">Rekap masuk per pos bulan ini belum diisi.</div></div>';
     var beda = Math.round(h.total - h.setoran);
     return judul + daftarPos(h.grup) +
       '<div class="baris tebal"><span>Jumlah total</span>' + rpWarna(h.total) + '</div>' +
-      '<div class="baris kecil-baris"><span>Setoran di Buku Kas</span>' + (Math.abs(beda) > 1 ? rpWarna(h.setoran) : '<span class="num pos">' + rp(h.setoran) + ' (Cocok)</span>') + '</div>' +
+      '<div class="baris kecil-baris"><span>Setoran yang tercatat di Buku Kas</span>' + (Math.abs(beda) > 1 ? rpWarna(h.setoran) : '<span class="num pos">' + rp(h.setoran) + ' (Cocok)</span>') + '</div>' +
       (Math.abs(beda) > 1 ? '<div class="baris kecil-baris"><span>Selisih</span>' + rpWarna(beda) + '</div>' : '') +
-      '<p class="catatan">Rekap dari bendahara, hanya untuk pengecekan. Saldo dihitung dari Buku Kas.</p></div>';
+      '<p class="catatan">Dihitung per penyetoran, bukan tanggal 1 sampai akhir bulan. Angka per pos dan jumlah total berasal dari rekap oleh KU Kelompok. Setoran di Buku Kas adalah uang setoran ISRUN yang dicatat satu per satu setiap ada yang menyetor, untuk penyetoran yang sama. Kalau keduanya berbeda, bedanya tampil sebagai selisih.</p></div>';
+  }
+
+  function daftarTgl(tanggal) { return tanggal.map(tgl).join(', '); }
+
+  /* Kalau semua pos keluar di hari yang sama, cukup ditulis sekali di atas daftar. */
+  function ketTanggalKeluar(semuaTanggal) {
+    return function (x) {
+      if (!x.jumlah) return '';
+      if (!x.tanggal.length) return 'Tanggal keluar belum tercatat di Buku Kas';
+      return semuaTanggal.length > 1 ? 'Keluar ' + daftarTgl(x.tanggal) : '';
+    };
   }
 
   function kartuRekapDesa() {
     var daftar = Logic.daftarBulan(S.data);
     var h = Logic.rekapIsrunDesa(S.data, S.bulanRutin);
-    return '<div class="card"><h2>Rekap Setoran Pusat, Daerah & Desa ' + pilihBulan(daftar) + '</h2>' + daftarPos(h.grup) +
+    return '<div class="card"><h2>Rekap Setoran Pusat, Daerah & Desa ' + pilihBulan(daftar) + '</h2>' +
+      (h.tanggal.length ? '<div class="baris baris-tgl"><span>Tanggal keluar kas</span><b>' + esc(daftarTgl(h.tanggal)) + '</b></div>' : '') +
+      daftarPos(h.grup, ketTanggalKeluar(h.tanggal)) +
       '<div class="baris tebal"><span>Jumlah total</span>' + rpWarna(h.total) + '</div>' +
       '<p class="catatan">Menurut tanggal pengeluaran dicatat. Dari jumlah ini, ' + rp(h.dariKasLain) +
       ' dibayar dari kas lain, sehingga tidak mengurangi Saldo ISRUN.' +
@@ -1347,7 +1503,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
         return '<option value="' + g.id + '"' + (g.id === S.isrun ? ' selected' : '') + '>' + esc(g.label) + ' (' + h.kelompok[g.id].length + ')</option>';
       }).join('') + '</select>';
     pastikanBulanRekap();
-    return '<div class="grid grid-2">' + kartuSaldoIsrun(h.saldo, r.label) + kartuSetoranPerBulan(Logic.setoranIsrunPerBulan(S.data)) + '</div>' +
+    return kartuSetoranPerBulan(Logic.setoranIsrunPerBulan(S.data)) +
       '<div class="grid grid-2">' + kartuRekapDesa() + kartuMasukPerPos() + '</div>' +
       tabelTransaksi({
         judul: 'Rincian Transaksi', saring: pemilih, gaya: pilihan.gaya, petunjuk: 'Cari rincian, penyetor, bukti', labelTotal: 'Total ' + pilihan.label,
@@ -1578,6 +1734,13 @@ if (typeof module !== 'undefined') module.exports = Logic;
     if (b) pindahTab(b.getAttribute('data-tab'));
   });
   $('isi').addEventListener('click', function (e) {
+    var lain = e.target.closest('[data-lain]');
+    if (lain) {
+      var buka = lain.getAttribute('aria-expanded') !== 'true';
+      lain.setAttribute('aria-expanded', String(buka));
+      lain.closest('tr').nextElementSibling.hidden = !buka;
+      return;
+    }
     var b = e.target.closest('[data-ke-tab]');
     if (b) pindahTab(b.getAttribute('data-ke-tab'));
   });
