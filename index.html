@@ -113,7 +113,24 @@ main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 1
   .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
   .grid-utama { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; min-width: 0; display: flex; flex-direction: column; }
+/* Dua panel yang digeser kanan-kiri. Tanpa .selalu: hanya di layar sempit, berdampingan di layar lebar. */
+.geser { min-width: 0; } .geser-atas { display: none; } .geser.selalu .geser-atas { display: contents; }
+.geser-atas select { margin-bottom: 12px; }
+/* Tombol menempel di bawah bar tab selama panelnya masih dilihat, lalu ikut tergulung ke atas. */
+.geser-tombol { position: sticky; top: 70px; z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 420px; margin-bottom: 12px; padding: 4px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 4px 14px rgba(15, 37, 68, .14); }
+.geser-tombol button { min-height: 40px; padding: 8px 12px; border: 0; border-radius: 999px; cursor: pointer; background: transparent; color: var(--muted); font: 700 14px/20px var(--isi); transition: background var(--cepat), color var(--cepat); }
+.geser-tombol button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.geser-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.geser-jalur { scrollbar-width: none; transition: height var(--cepat); } .geser-jalur::-webkit-scrollbar { display: none; }
+.geser-jalur > * { scroll-snap-align: start; scroll-snap-stop: always; }
+.geser.selalu .geser-jalur { grid-template-columns: 100% 100%; align-items: start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; }
+@media (max-width: 899px) {
+  .geser-atas { display: contents; }
+  .geser-jalur { grid-template-columns: 100% 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; }
+  .geser-jalur .pilih-bulan { display: none; }
+}
+@media (max-width: 759px) { .geser-atas select { width: 100%; } .geser-tombol { max-width: none; } }.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; min-width: 0; display: flex; flex-direction: column; }
 @media (min-width: 760px) { .card { padding: 24px; } }
 .card h2, .judul-rincian { margin: 0; font: 600 20px/26px var(--judul); letter-spacing: -.1px; }
 .card h2 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 16px; }
@@ -146,6 +163,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 1
   font-variant-numeric: tabular-nums; white-space: nowrap; background: var(--pos-bg); color: var(--pos-teks); }
 .lencana.turun { background: var(--neg-bg); color: var(--neg-teks); }
 .lencana.waspada { background: var(--warn-bg); color: var(--warn-teks); }
+.jenis { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font: 700 13px/18px var(--isi); white-space: nowrap; color: #fff; }
+.jenis.utang { background: var(--neg-teks); } .jenis.piutang { background: var(--warn); } .jenis.pelunasan { background: var(--pos-teks); }
+.hanya-hp { display: none; }
+@media (max-width: 759px) { .hanya-hp { display: inline-block; margin-left: 8px; } table.data td.c-jenis { display: none; } }
 .badge.batal { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-teks); }
 
 /* Proporsi & daftar kas */
@@ -937,15 +958,15 @@ if (typeof module !== 'undefined') module.exports = Logic;
     { id: 'utang', label: 'Utang', filter: 'periode' },
     { id: 'piutang', label: 'Piutang', filter: 'periode' },
     { id: 'setor', label: 'Setor Cash', filter: 'periode' },
-    { id: 'tabqurban', label: 'Tabungan Qurban', filter: 'qurban' },
-    { id: 'rekapqurban', label: 'Rekap Qurban', filter: 'qurban' }
+    { id: 'qurban', label: 'Qurban', filter: 'qurban' }
   ];
 
   var S = {
     data: null, tab: simpan('tab') || 'ringkasan', periode: simpan('periode'),
     mulai: '', akhir: '', qurban: simpan('qurban'),
-    cari: '', kas: '', batas: BATAS_AWAL, bulanRutin: '', isrun: 'setoran'
+    cari: '', kas: '', batas: BATAS_AWAL, bulanRutin: '', isrun: 'setoran', geser: {}, cariRekap: ''
   };
+  if (S.tab === 'tabqurban' || S.tab === 'rekapqurban') S.tab = 'qurban';   // nama tab lama yang tersimpan di HP pengguna
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -1095,7 +1116,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
     $('rentang-bebas').hidden = S.periode !== '__bebas';
     var f = { ringkasan: viewRingkasan, penerimaan: viewPenerimaan, pengeluaran: viewPengeluaran, isrun: viewIsrun,
       utang: function () { return viewUtangPiutang('utang'); }, piutang: function () { return viewUtangPiutang('piutang'); },
-      setor: viewSetor, tabqurban: viewTabQurban, rekapqurban: viewRekapQurban }[S.tab];
+      setor: viewSetor, qurban: viewQurban }[S.tab];
     GRAFIK = [];
     $('isi').innerHTML = f();
     $('isi').classList.toggle('masuk-halus', !!masuk);
@@ -1522,6 +1543,53 @@ if (typeof module !== 'undefined') module.exports = Logic;
     if (!S.bulanRutin || daftar.indexOf(S.bulanRutin) < 0) S.bulanRutin = daftar[daftar.length - 1];
   }
 
+  /* Dua panel berbagi satu tempat, diganti dengan geser kanan-kiri atau tombol. Satu per halaman.
+     o: { id, label: [2 nama tombol], atas: pilihan di atas tombol, panel: [2 html], selalu }
+     selalu = true: digeser di semua ukuran layar; selain itu panel berdampingan di layar lebar. */
+  function panelGeser(o) {
+    var pilih = S.geser[o.id] || 0;
+    return '<section class="geser' + (o.selalu ? ' selalu' : '') + '"><div class="geser-atas">' + o.atas +
+      '<div class="geser-tombol" role="group" aria-label="Pilih bagian yang ditampilkan">' + o.label.map(function (nama, i) {
+        return '<button type="button" data-geser="' + i + '" aria-pressed="' + (i === pilih) + '">' + nama + '</button>';
+      }).join('') + '</div></div><div class="grid grid-2 geser-jalur" id="geser-jalur" data-id="' + o.id + '">' + o.panel.join('') + '</div></section>';
+  }
+  function jarakPanel(jalur) { return jalur.children[1].offsetLeft - jalur.children[0].offsetLeft; }
+  function panelAktif(jalur) { return S.geser[jalur.getAttribute('data-id')] || 0; }
+  function tandaiPanel() {
+    var jalur = $('geser-jalur');
+    if (!jalur) return;
+    var aktif = panelAktif(jalur);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-geser]'), function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-geser')) === aktif));
+    });
+    // Tinggi mengikuti panel yang tampil supaya tidak ada ruang kosong di bawahnya.
+    var bergeser = getComputedStyle(jalur).overflowX === 'auto';
+    jalur.style.height = bergeser ? jalur.children[aktif].offsetHeight + 'px' : '';
+  }
+  function pulihkanPanel() {
+    var jalur = $('geser-jalur');
+    if (!jalur) return;
+    jalur.style.scrollBehavior = 'auto';
+    jalur.scrollLeft = panelAktif(jalur) * jarakPanel(jalur);
+    jalur.style.scrollBehavior = '';
+    tandaiPanel();
+  }
+  function pasangGeser() {
+    var jalur = $('geser-jalur');
+    if (!jalur) return;
+    pulihkanPanel();
+    // Tinggi panel bisa berubah setelah tampil (misalnya font baru selesai dimuat).
+    if (window.ResizeObserver) { var pengamat = new ResizeObserver(tandaiPanel); pengamat.observe(jalur.children[0]); pengamat.observe(jalur.children[1]); }
+    jalur.addEventListener('scroll', function () {
+      var i = Math.round(jalur.scrollLeft / jarakPanel(jalur));
+      if (i === panelAktif(jalur) || !jalur.children[i]) return;
+      S.geser[jalur.getAttribute('data-id')] = i;
+      tandaiPanel();
+    }, { passive: true });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-geser]'), function (b) {
+      b.onclick = function () { jalur.scrollLeft = Number(b.getAttribute('data-geser')) * jarakPanel(jalur); };
+    });
+  }
   function viewIsrun() {
     var r = rentang(), h = Logic.isrun(S.data, r.mulai, r.akhir);
     var pilihan = KELOMPOK_ISRUN.filter(function (g) { return g.id === S.isrun; })[0];
@@ -1534,12 +1602,23 @@ if (typeof module !== 'undefined') module.exports = Logic;
       }).join('') + '</select>';
     pastikanBulanRekap();
     return kartuSetoranPerBulan(Logic.setoranIsrunPerBulan(S.data)) +
-      '<div class="grid grid-2">' + kartuRekapDesa() + kartuMasukPerPos() + '</div>' +
+      panelGeser({ id: 'isrun', label: ['Setoran keluar', 'Masuk per pos'], atas: pilihBulan(Logic.daftarBulan(S.data)), panel: [kartuRekapDesa(), kartuMasukPerPos()] }) +
       tabelTransaksi({
         judul: 'Rincian Transaksi', saring: pemilih, gaya: pilihan.gaya, petunjuk: 'Cari rincian, penyetor, bukti', labelTotal: 'Total ' + pilihan.label,
         rows: h.kelompok[S.isrun], nilai: function (x) { return x.jumlah; }, kolom: kolom.concat([kolBukti(), kolNilai('Jumlah', 'jumlah', pilihan.gaya)])
       });
   }
+
+  /* Label warna Utang / Piutang / Pelunasan. Di HP tampil di samping tanggal, di layar lebar di kolom Jenis. */
+  var IKON_JENIS = { utang: 'naik', piutang: 'naik', pelunasan: 'cocok' };
+  function labelJenis(r) {
+    var id = String(r.jenis || '').trim().toLowerCase();
+    return IKON_JENIS[id] ? '<span class="jenis ' + id + '">' + ikon(IKON_JENIS[id], 13) + esc(r.jenis) + '</span>' : esc(r.jenis);
+  }
+  function kolTglJenis() {
+    return { l: 'Tanggal', c: 'c-tgl', k: function (r) { return esc(tgl(r.tanggal)) + '<span class="hanya-hp">' + labelJenis(r) + '</span>'; } };
+  }
+  function kolJenis() { return { l: 'Jenis', c: 'c-meta c-jenis', k: labelJenis }; }
 
   function viewUtangPiutang(jenis) {
     var label = jenis === 'utang' ? 'Utang' : 'Piutang';
@@ -1551,7 +1630,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
         return '<span>' + label + ' baru <b class="num">' + rp(baru) + '</b></span><span>Pelunasan <b class="num pos">' + rp(-lunas) +
           '</b></span><span>Bersih <b class="num' + (jenis === 'utang' && baru + lunas > 0 ? ' neg' : '') + '">' + rp(baru + lunas) + '</b></span>';
       },
-      kolom: [kolTgl(), kolRincian(), kolMeta('Pihak', 'pihak', false, true), kolMeta('Jenis', 'jenis'), kolBukti(), kolNilai('Nominal', 'nominal', jenis)]
+      kolom: [kolTglJenis(), kolRincian(), kolMeta('Pihak', 'pihak', false, true), kolJenis(), kolBukti(), kolNilai('Nominal', 'nominal', jenis)]
     });
   }
   function viewSetor() {
@@ -1560,9 +1639,13 @@ if (typeof module !== 'undefined') module.exports = Logic;
       kolom: [kolTgl(), kolRincian(), kolBukti(), kolNilai('Nominal', 'nominal')]
     });
   }
+  function viewQurban() {
+    return panelGeser({ id: 'qurban', selalu: true, label: ['Tabungan', 'Rekap'], atas: pilihQurban(),
+      panel: [viewTabQurban(), viewRekapQurban()].map(function (isi) { return '<div class="geser-panel">' + isi + '</div>'; }) });
+  }
   function viewTabQurban() {
     return tabelTransaksi({
-      rows: S.data.tabQurban.filter(function (r) { return r.periode === S.qurban; }), gaya: 'masuk', saring: pilihQurban(), petunjuk: 'Cari nama penabung, akun, bukti…', labelTotal: 'Total Tabungan Qurban Periode',
+      rows: S.data.tabQurban.filter(function (r) { return r.periode === S.qurban; }), gaya: 'masuk', petunjuk: 'Cari nama penabung, akun, bukti…', labelTotal: 'Total Tabungan Qurban Periode',
       nilai: function (r) { return r.jumlah; },
       kolom: [kolTgl(), { l: 'Nama Penabung', c: 'c-rin rincian', k: function (r) { return esc(r.nama) + badgeBatal(r); } }, kolMeta('Jenis', 'jenis'), kolMeta('Akun', 'akun'), kolBukti(), kolNilai('Jumlah', 'jumlah', 'masuk')]
     });
@@ -1570,13 +1653,18 @@ if (typeof module !== 'undefined') module.exports = Logic;
 
   function viewRekapQurban() {
     var rq = Logic.rekapQurban(S.data, S.qurban);
-    if (!rq.rows.length) return '<div class="alat">' + pilihQurban() + '</div><div class="card"><div class="kosong">Belum ada data untuk periode ini.</div></div>';
-    var t = rq.total;
-    var ringkas = '<div class="alat">' + pilihQurban() + '<div class="pil banyak"><span><b>' + rq.rows.length + '</b> penabung</span><span>Saldo <b class="num">' + rp(t.saldo) +
+    if (!rq.rows.length) return '<div class="card"><div class="kosong">Belum ada data untuk periode ini.</div></div>';
+    var q = S.cariRekap.trim().toLowerCase();
+    var rows = rq.rows.filter(function (r) { return String(r.nama).toLowerCase().indexOf(q) >= 0; });
+    var t = {};
+    ['setoran', 'pakai', 'sanggup', 'kurang', 'saldo'].forEach(function (f) { t[f] = q ? jumlah(rows, function (r) { return r[f]; }) : rq.total[f]; });
+    var ringkas = '<div class="alat"><div class="cari">' + ikon('cari', 18) + '<input type="search" id="cari-rekap" placeholder="Cari nama penabung…" aria-label="Cari nama penabung" value="' + esc(S.cariRekap) + '"></div>' +
+      '<div class="pil banyak"><span><b>' + rows.length + '</b> penabung</span><span>Saldo <b class="num">' + rp(t.saldo) +
       '</b></span><span>Kesanggupan <b class="num">' + rp(t.sanggup) + '</b></span><span>Kekurangan <b class="num warn">' + rp(t.kurang) + '</b></span></div></div>';
     var head = '<thead><tr><th>Nama Penabung</th><th class="kanan">Setoran (+ saldo awal)</th><th class="kanan">Penggunaan & Pengembalian</th>' +
       '<th class="kanan">Kesanggupan</th><th class="kanan">Kekurangan</th><th class="kanan">Saldo</th></tr></thead>';
-    var body = '<tbody>' + rq.rows.map(function (r) {
+    if (!rows.length) return ringkas + '<div class="card"><div class="kosong">Nama tidak ditemukan.</div></div>';
+    var body = '<tbody>' + rows.map(function (r) {
       return '<tr><td class="c-judul">' + esc(r.nama) + '</td>' +
         '<td class="c-meta tegas kanan num" data-l="Setoran">' + rp(r.setoran) + '</td>' +
         '<td class="c-meta kanan num" data-l="Penggunaan">' + rp(r.pakai) + '</td>' +
@@ -1584,7 +1672,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
         '<td class="c-meta kanan num ' + (r.kurang ? 'warn' : 'pos') + '" data-l="Kekurangan">' + (r.kurang === null ? '' : rp(r.kurang)) + '</td>' +
         '<td class="c-jml kanan">' + rpWarna(r.saldo) + '</td></tr>';
     }).join('') + '</tbody>';
-    var foot = '<tfoot><tr><td class="c-rin">Total</td>' +
+    var foot = '<tfoot><tr><td class="c-rin">Total' + (q ? ' (tersaring)' : '') + '</td>' +
       '<td class="c-meta kanan num" data-l="Setoran">' + rp(t.setoran) + '</td>' +
       '<td class="c-meta kanan num" data-l="Penggunaan">' + rp(t.pakai) + '</td>' +
       '<td class="c-meta kanan num" data-l="Kesanggupan">' + rp(t.sanggup) + '</td>' +
@@ -1733,18 +1821,24 @@ if (typeof module !== 'undefined') module.exports = Logic;
   }
 
   /* ---------- event ---------- */
-  function pasangAlat() {
-    var cari = $('cari');
-    if (cari) cari.oninput = function () {
-      S.cari = cari.value; S.batas = BATAS_AWAL;
-      var pos = cari.selectionStart; render();
-      var c2 = $('cari'); c2.focus(); try { c2.setSelectionRange(pos, pos); } catch (e) {}
+  // Halaman digambar ulang tiap huruf; kursor dikembalikan ke kotak yang sama tanpa menggeser layar.
+  function pasangCari(id, terapkan) {
+    var kotak = $(id);
+    if (kotak) kotak.oninput = function () {
+      var pos = kotak.selectionStart;
+      terapkan(kotak.value); render();
+      var baru = $(id); baru.focus({ preventScroll: true }); try { baru.setSelectionRange(pos, pos); } catch (e) {}
     };
+  }
+  function pasangAlat() {
+    pasangCari('cari', function (v) { S.cari = v; S.batas = BATAS_AWAL; });
+    pasangCari('cari-rekap', function (v) { S.cariRekap = v; });
     var kas = $('pilih-kas');
     if (kas) kas.onchange = function () { S.kas = kas.value; S.batas = BATAS_AWAL; render(); };
     Array.prototype.forEach.call(document.querySelectorAll('.pilih-bulan'), function (el) {
       el.onchange = function () { S.bulanRutin = el.value; render(); };
     });
+    pasangGeser();
     var qurban = $('pilih-qurban');
     if (qurban) qurban.onchange = function () { S.qurban = qurban.value; simpan('qurban', S.qurban); S.batas = BATAS_AWAL; render(true); };
     var kelompok = $('pilih-isrun');
@@ -1754,7 +1848,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
   }
 
   function pindahTab(id) {
-    S.tab = id; S.cari = ''; S.kas = ''; S.batas = BATAS_AWAL;
+    S.tab = id; S.cari = ''; S.cariRekap = ''; S.kas = ''; S.batas = BATAS_AWAL;
     simpan('tab', S.tab); render(true);
     var nav = document.querySelector('.tabbar');
     if (window.scrollY > nav.offsetTop) window.scrollTo(0, nav.offsetTop);
@@ -1795,6 +1889,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { tutupBukti(); tutupGrafik(); } });
   $('tabs').addEventListener('scroll', tandaiGeser, { passive: true });
   window.addEventListener('resize', tandaiGeser);
+  window.addEventListener('resize', pulihkanPanel);
 
   muat();
 })();
