@@ -205,6 +205,10 @@ main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 1
 .kotak { background: var(--surface-2); border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 16px; }
 .kotak .baris:first-child { border-top: 0; }
 .kotak-gabungan { margin: 16px 0 8px; } .kotak-gabungan h3 { margin: 0 0 4px; font-size: 14px; line-height: 20px; color: var(--text); }
+.lipat-gabungan > summary { cursor: pointer; list-style: none; border-top: 0; } .lipat-gabungan > summary::-webkit-details-marker { display: none; }
+.buka-rincian { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font: 700 13px/20px var(--isi); color: var(--text); }
+.buka-rincian svg { transition: transform var(--cepat); } .lipat-gabungan[open] .buka-rincian svg { transform: rotate(90deg); }
+.rincian-gabungan { margin: 0 0 8px; padding-left: 12px; border-left: 3px solid var(--border); } .rincian-gabungan .baris { font-size: 14px; } .rincian-gabungan .baris:first-child { border-top: 0; }
 .kotak-gabungan h3 + .baris { border-top: 0; } .kotak-gabungan b { color: var(--text); } .kotak-gabungan small { display: block; font-size: 13px; line-height: 19px; }
 
 /* Alat cari, saring, dan ringkasan */
@@ -559,10 +563,19 @@ var Logic = (function () {
 
   /* Kas yang berdiri sendiri; semua kas lain dijumlah menjadi satu saldo gabungan kas kelompok. */
   var KAS_TERPISAH = ['kas muda mudi', 'tabungan qurban', 'saldo isrun'];
+  function adalahKasPenutup(k) { return /^kas \(?kelompok\)?$/.test(norm(k.kas)); }
   function saldoGabungan(rows) {
     var terpisah = rows.filter(function (k) { return KAS_TERPISAH.indexOf(norm(k.kas)) >= 0; });
     var anggota = rows.filter(function (k) { return KAS_TERPISAH.indexOf(norm(k.kas)) < 0; });
-    return { terpisah: terpisah, anggota: anggota.map(function (k) { return k.kas; }), gabungan: jumlahkan(anggota, function (k) { return k.akhir; }) };
+    // Kas yang minus dianggap sudah ditutup Kas Kelompok: menjadi nol, dan Kas Kelompok berkurang sebesar itu.
+    var adaPenutup = anggota.some(adalahKasPenutup);
+    var ditutup = adaPenutup ? -jumlahkan(anggota.filter(function (k) { return k.akhir < 0 && !adalahKasPenutup(k); }), function (k) { return k.akhir; }) : 0;
+    var rincian = anggota.map(function (k) {
+      var sesudah = !ditutup ? k.akhir : adalahKasPenutup(k) ? k.akhir - ditutup : Math.max(0, k.akhir);
+      return { kas: k.kas, sebelum: k.akhir, sesudah: sesudah };
+    });
+    return { terpisah: terpisah, anggota: anggota.map(function (k) { return k.kas; }), rincian: rincian, ditutup: Math.abs(ditutup),
+      gabungan: jumlahkan(anggota, function (k) { return k.akhir; }) };
   }
 
   /* 3. POSISI KEUANGAN PER AKHIR PERIODE (Summary A35:B38) */
@@ -1318,7 +1331,11 @@ if (typeof module !== 'undefined') module.exports = Logic;
 
   function kotakGabungan(g) {
     return '<div class="kotak kotak-gabungan"><h3>Saldo Gabungan</h3>' +
-      '<div class="baris"><span><b>Gabungan kas kelompok</b><small>Jumlah dari: ' + esc(g.anggota.join(', ')) + '</small></span>' + rpWarna(g.gabungan) + '</div>' +
+      '<details class="lipat-gabungan"><summary class="baris"><span><b>' + (g.ditutup ? 'Saldo setelah kas minus ditutup' : 'Saldo gabungan per kas') + '</b>' + (g.ditutup ? '<small>Kas yang minus dijadikan nol, diambil dari Kas Kelompok ' + rp(g.ditutup) + '</small>' : '') + '<span class="buka-rincian">' + ikon('kanan', 16) + 'Rincian per kas</span></span>' + rpWarna(g.gabungan) + '</summary>' +
+      '<div class="rincian-gabungan">' + g.rincian.map(function (k) {
+        var ket = k.sebelum === k.sesudah ? '' : '<small>' + (k.sebelum < 0 && k.sesudah === 0 ? 'sebelumnya minus ' : 'sebelum menutup kas minus ') + rp(Math.abs(k.sebelum)) + '</small>';
+        return '<div class="baris"><span>' + esc(k.kas) + ket + '</span>' + rpWarna(k.sesudah) + '</div>';
+      }).join('') + '</div></details>' +
       g.terpisah.map(function (k) { return '<div class="baris"><span>' + esc(k.kas) + '</span>' + rpWarna(k.akhir) + '</div>'; }).join('') + '</div>';
   }
 
