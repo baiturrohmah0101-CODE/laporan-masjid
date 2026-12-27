@@ -183,6 +183,8 @@ main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 1
 .baris.kecil-baris > .num { font-weight: 400; }
 .kotak { background: var(--surface-2); border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 16px; }
 .kotak .baris:first-child { border-top: 0; }
+.kotak-gabungan { margin: 16px 0 8px; } .kotak-gabungan h3 { margin: 0 0 4px; font-size: 14px; line-height: 20px; color: var(--text); }
+.kotak-gabungan h3 + .baris { border-top: 0; } .kotak-gabungan b { color: var(--text); } .kotak-gabungan small { display: block; font-size: 13px; line-height: 19px; }
 
 /* Alat cari, saring, dan ringkasan */
 .alat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -278,7 +280,8 @@ table.data tfoot td.c-jml:not(.pos):not(.neg), table.data tfoot td.c-jml > .num:
 .akun-cek { margin-top: 4px; } .akun-cek summary { cursor: pointer; padding: 8px 0; font-size: 14px; font-weight: 700; color: var(--secondary); }
 
 /* Rutin & tidak rutin */
-.sub-judul { margin: 16px 0 4px; font: 700 16px/22px var(--isi); color: var(--text); }
+.sub-judul { display: flex; align-items: center; gap: 8px; margin: 28px 0 8px; padding: 10px 16px; font: 700 17px/24px var(--isi); color: #fff; border-radius: var(--r-md); }
+.sub-judul.masuk { background: var(--pos-teks); } .sub-judul.keluar { background: var(--neg-teks); }
 .card h2 + .sub-judul { margin-top: 0; }
 .kecil { font-size: 12px; line-height: 16px; font-weight: 400; }
 table.tiga-bulan td.c-graf { width: 1%; text-align: right; }
@@ -396,6 +399,16 @@ body.modal-terbuka { overflow: hidden; }
 .kaki { text-align: center; font-size: 13px; line-height: 19px; color: var(--muted); padding: 16px 16px 24px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: 0ms !important; scroll-behavior: auto !important; }
+}
+/* HP: total Rutin & Tidak Rutin dibuat blok gelap supaya mudah ditemukan saat menggulung. */
+@media (max-width: 759px) {
+  table.data.tiga-bulan.masuk tfoot tr, table.data.tiga-bulan.keluar tfoot tr, .tr-kolom .tr-total {
+    margin-top: 12px; padding: 14px 16px; border: 0; border-radius: var(--r-md); background: var(--primary); color: var(--on-primary); }
+  table.data.tiga-bulan.masuk tfoot td.c-rin, table.data.tiga-bulan.keluar tfoot td.c-rin,
+  table.data.tiga-bulan.masuk tfoot td.c-jml.num, table.data.tiga-bulan.keluar tfoot td.c-jml.num, .tr-kolom .tr-total span { color: var(--on-primary); }
+  table.data.tiga-bulan.masuk tfoot td.c-meta, table.data.tiga-bulan.keluar tfoot td.c-meta,
+  table.data.tiga-bulan.masuk tfoot td.c-meta::before, table.data.tiga-bulan.keluar tfoot td.c-meta::before { color: var(--on-primary-2); }
+  .tr-kolom .tr-total .grafik-btn span { color: var(--secondary); }
 }
 </style>
 
@@ -521,6 +534,14 @@ var Logic = (function () {
     var pelunasanKeluar = jumlahkan(d.pengeluaran.filter(function (r) {
       return /^(Pelunasan Utang|Pemberian Pinjaman)/i.test(r.rincian) && antara(r.tanggal, mulai, akhir) && aktif(r); }), function (r) { return r.jumlah; });
     return { rows: rows, total: total, pinjamanMasuk: pinjamanMasuk, pelunasanKeluar: pelunasanKeluar };
+  }
+
+  /* Kas yang berdiri sendiri; semua kas lain dijumlah menjadi satu saldo gabungan kas kelompok. */
+  var KAS_TERPISAH = ['kas muda mudi', 'tabungan qurban', 'saldo isrun'];
+  function saldoGabungan(rows) {
+    var terpisah = rows.filter(function (k) { return KAS_TERPISAH.indexOf(norm(k.kas)) >= 0; });
+    var anggota = rows.filter(function (k) { return KAS_TERPISAH.indexOf(norm(k.kas)) < 0; });
+    return { terpisah: terpisah, anggota: anggota.map(function (k) { return k.kas; }), gabungan: jumlahkan(anggota, function (k) { return k.akhir; }) };
   }
 
   /* 3. POSISI KEUANGAN PER AKHIR PERIODE (Summary A35:B38) */
@@ -896,7 +917,7 @@ var Logic = (function () {
     });
   }
 
-  return { pencocokan: pencocokan, isrun: isrun, rekapIsrunDesa: rekapIsrunDesa, rekapIsrunMasuk: rekapIsrunMasuk, POS_MASUK_ISRUN: POS_MASUK_ISRUN, REKAP_ISRUN: REKAP_ISRUN, setoranIsrunPerBulan: setoranIsrunPerBulan, aktif: aktif, rutin: rutin, tidakRutin: tidakRutin, dikecualikan: dikecualikan, aturanKecuali: aturanKecuali, daftarBulan: daftarBulan, geserBulan: geserBulan, antara: antara, saldoPerKas: saldoPerKas, posisi: posisi,
+  return { pencocokan: pencocokan, isrun: isrun, rekapIsrunDesa: rekapIsrunDesa, rekapIsrunMasuk: rekapIsrunMasuk, POS_MASUK_ISRUN: POS_MASUK_ISRUN, REKAP_ISRUN: REKAP_ISRUN, setoranIsrunPerBulan: setoranIsrunPerBulan, aktif: aktif, rutin: rutin, tidakRutin: tidakRutin, dikecualikan: dikecualikan, aturanKecuali: aturanKecuali, daftarBulan: daftarBulan, geserBulan: geserBulan, antara: antara, saldoPerKas: saldoPerKas, saldoGabungan: saldoGabungan, posisi: posisi,
     belumLunas: belumLunas, cekKas: cekKas, periodeQurban: periodeQurban, rekapQurban: rekapQurban };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
@@ -1108,6 +1129,8 @@ if (typeof module !== 'undefined') module.exports = Logic;
       (isi ? '<tr class="lain-isi" hidden><td colspan="5">' + isi + '</td></tr>' : '');
   }
 
+  function subJudul(teks, jenis) { return '<h3 class="sub-judul ' + jenis + '">' + ikon(jenis === 'masuk' ? 'naik' : 'turun', 20) + esc(teks) + '</h3>'; }
+
   // g.rows[].nilai & g.total berisi 12 bulan; tabel menampilkan 3 terakhir.
   function tabelTigaBulan(g, judul, jenis, bulan12, grafikPerBaris) {
     var bulan = bulan12.slice(-3);
@@ -1130,7 +1153,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
       '<td class="c-meta kanan num" data-l="' + esc(lbl[1]) + '">' + rp(t[1]) + '</td>' +
       '<td class="c-jml kanan num">' + rp(t[2]) + '</td>' +
       '<td class="c-graf">' + tombolGrafik(g.total, bulan12, jenis, 'Total ' + judul.toLowerCase() + (grafikPerBaris ? ' rutin' : ' tidak rutin')) + '</td></tr>';
-    return '<h3 class="sub-judul">' + judul + '</h3><table class="data tiga-bulan ' + jenis + '"><thead><tr><th class="lebar">' +
+    return subJudul(judul + (grafikPerBaris ? ' Rutin' : ' Tidak Rutin'), jenis) + '<table class="data tiga-bulan ' + jenis + '"><thead><tr><th class="lebar">' +
       (grafikPerBaris ? 'Pos' : 'Rincian') + '</th>' + lbl.map(function (l) { return '<th class="kanan">' + esc(l) + '</th>'; }).join('') +
       '<th class="kanan"><span class="sr-only">Grafik</span></th></tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table>';
   }
@@ -1148,10 +1171,10 @@ if (typeof module !== 'undefined') module.exports = Logic;
       var kini = i === g.bulanan.length - 1;
       return '<section class="tr-kolom' + (kini ? ' kini' : '') + '" style="--urutan:' + (g.bulanan.length - 1 - i) + '">' +
         '<h4>' + esc(namaBulan(m.bulan)) + (m.bulan === hariIniBln ? '*' : '') + ' <span class="kecil muted">' + m.items.length + ' rincian</span></h4>' +
-        isi + '<div class="tr-total"><span>Total</span><span class="num">' + rp(m.total) + '</span>' +
+        isi + '<div class="tr-total"><span>Total ' + judul.toLowerCase() + '</span><span class="num">' + rp(m.total) + '</span>' +
         (kini ? tombolGrafik(g.total, bulan12, jenis, 'Total ' + judul.toLowerCase() + ' tidak rutin') : '') + '</div></section>';
     }).join('');
-    return '<h3 class="sub-judul">' + judul + '</h3><div class="tr-grid ' + jenis + '">' + kolom + '</div>';
+    return subJudul(judul + ' Tidak Rutin', jenis) + '<div class="tr-grid ' + jenis + '">' + kolom + '</div>';
   }
 
   function pilihBulan(daftar) {
@@ -1272,9 +1295,16 @@ if (typeof module !== 'undefined') module.exports = Logic;
       (surplus > 0 ? '+' : '') + rp(surplus) + '</div><div class="ket num">Saldo awal ' + rp(t.awal) + '</div></div></section>';
   }
 
+  function kotakGabungan(g) {
+    return '<div class="kotak kotak-gabungan"><h3>Saldo Gabungan</h3>' +
+      '<div class="baris"><span><b>Gabungan kas kelompok</b><small>Jumlah dari: ' + esc(g.anggota.join(', ')) + '</small></span>' + rpWarna(g.gabungan) + '</div>' +
+      g.terpisah.map(function (k) { return '<div class="baris"><span>' + esc(k.kas) + '</span>' + rpWarna(k.akhir) + '</div>'; }).join('') + '</div>';
+  }
+
   function viewRingkasan() {
     var d = S.data, r = rentang();
     var sk = Logic.saldoPerKas(d, r.mulai, r.akhir);
+    var gabungan = Logic.saldoGabungan(sk.rows);
     var ps = Logic.posisi(d, r.mulai, r.akhir);
     var utang = Logic.belumLunas(d.utang, r.akhir);
     var piutang = Logic.belumLunas(d.piutang, r.akhir);
@@ -1288,7 +1318,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
         '<div class="rinci"><span>Saldo Awal</span><span class="num">' + rp(k.awal) + '</span>' +
         '<span>Pemasukan</span>' + nilaiTanda(k.masuk, 'masuk') + '<span>Pengeluaran</span>' + nilaiTanda(k.keluar, 'keluar') +
         '<span class="akhir">Saldo Akhir</span><span class="akhir num">' + rp(k.akhir) + '</span></div></details></li>';
-    }).join('') + '</ul>' +
+    }).join('') + '</ul>' + kotakGabungan(gabungan) +
       '<div class="baris tebal"><span>Total Seluruh Kas</span>' + rpWarna(sk.total.akhir) + '</div>' +
       '<p class="catatan">Pemasukan sudah termasuk uang pinjaman & pelunasan piutang (' + rp(sk.pinjamanMasuk) +
       '). Pengeluaran sudah termasuk pelunasan utang & pemberian pinjaman (' + rp(sk.pelunasanKeluar) + ').</p>';
