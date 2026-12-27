@@ -676,8 +676,8 @@ var Logic = (function () {
       if (cocokRutin(item, jenis, r)) return 'rutin';
       if (r.kas === KAS_ISRUN) return 'isrun';
       if (norm(r.bukti) === 'pindah kas') return 'pindah';
-      if (norm(r.jenis) === 'tidak rutin' && !dikecualikan(aturan, jenis, r.rincian)) return 'tidak';
       if (norm(r.rincian).indexOf('penyesuaian') === 0) return 'penyesuaian';
+      if (norm(r.jenis) === 'tidak rutin' && !dikecualikan(aturan, jenis, r.rincian)) return 'tidak';
       if (norm(r.kas) === 'tabungan qurban') return 'qurban';
       return norm(r.jenis) === 'tidak rutin' ? 'tidakLain' : 'rutinLain';
     };
