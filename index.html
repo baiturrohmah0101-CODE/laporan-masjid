@@ -170,11 +170,17 @@ main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 1
 .badge.batal { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-teks); }
 
 /* Proporsi & daftar kas */
-.proporsi { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
-.proporsi span { min-width: 2px; }
-.legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 16px; font: 700 12px/16px var(--isi); letter-spacing: .2px; color: var(--muted); }
-.legenda span { display: inline-flex; align-items: center; gap: 6px; }
-.legenda i { width: 8px; height: 8px; border-radius: 50%; }
+.diagram-kas { position: relative; margin-bottom: 8px; }
+.proporsi-btn { display: block; width: 100%; padding: 12px 0; border: 0; background: none; cursor: pointer; border-radius: var(--r-sm); }
+.proporsi { display: flex; gap: 2px; height: 16px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
+.proporsi i { min-width: 4px; }
+.legenda { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 3; margin-top: -6px; padding: 8px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); box-shadow: 0 8px 24px rgba(15, 37, 68, .18); font-size: 14px; line-height: 20px; color: var(--text); }
+.legenda > div { display: grid; grid-template-columns: 10px 1fr auto auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); }
+.legenda > div.sorot { background: var(--surface-3); } .legenda i { width: 10px; height: 10px; border-radius: 50%; } .legenda .num { min-width: 104px; text-align: right; color: var(--muted); }
+.diagram-kas.buka .legenda { display: block; }
+@media (hover: hover) { .diagram-kas:hover .legenda { display: block; } }
+@media (min-width: 760px) { .legenda { right: auto; width: 400px; max-width: 100%; } }
 .kas-list { list-style: none; margin: 0; padding: 0; }
 .kas-list li { border-top: 1px solid var(--border); }
 .kas-list summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 12px 0; cursor: pointer; font-weight: 700; line-height: 22px; border-radius: var(--r-sm); }
@@ -1309,11 +1315,43 @@ if (typeof module !== 'undefined') module.exports = Logic;
   function proporsiKas(rows) {
     var urut = saldoPositif(rows);
     if (!urut.length) return '';
-    var bagian = urut.slice(0, WARNA_KAS.length).map(function (k, i) { return { nama: k.kas, p: persenKas(rows, k), w: WARNA_KAS[i] }; });
+    var bagian = urut.slice(0, WARNA_KAS.length).map(function (k, i) { return { nama: k.kas, p: persenKas(rows, k), w: WARNA_KAS[i], saldo: k.akhir }; });
     var sisa = jumlah(urut.slice(WARNA_KAS.length), function (k) { return persenKas(rows, k); });
-    if (sisa) bagian.push({ nama: 'Lainnya', p: sisa, w: WARNA_LAIN });
-    return '<div class="proporsi" aria-hidden="true">' + bagian.map(function (b) { return '<span style="width:' + b.p.toFixed(2) + '%;background:' + b.w + '"></span>'; }).join('') + '</div>' +
-      '<div class="legenda">' + bagian.map(function (b) { return '<span><i style="background:' + b.w + '"></i>' + esc(b.nama) + ' ' + teksPersen(b.p) + '</span>'; }).join('') + '</div>';
+    if (sisa) bagian.push({ nama: 'Lainnya', p: sisa, w: WARNA_LAIN, saldo: jumlah(urut.slice(WARNA_KAS.length), function (k) { return k.akhir; }) });
+    return '<div class="diagram-kas" id="diagram-kas"><button type="button" class="proporsi-btn" aria-expanded="false" aria-controls="legenda-kas" aria-label="Tampilkan persentase tiap kas"><span class="proporsi">' +
+      bagian.map(function (b, i) { return '<i data-bagian="' + i + '" style="width:' + b.p.toFixed(2) + '%;background:' + b.w + '"></i>'; }).join('') + '</span></button>' +
+      '<div class="legenda" id="legenda-kas">' + bagian.map(function (b, i) {
+        return '<div data-ket="' + i + '"><i style="background:' + b.w + '"></i><span>' + esc(b.nama) + '</span><b>' + teksPersen(b.p) + '</b><span class="num">' + rp(b.saldo) + '</span></div>';
+      }).join('') + '</div></div>';
+  }
+  /* Persentase kas muncul saat kursor di atas diagram, atau saat diagram diketuk (HP).
+     Selalu menampilkan semua kas karena potongan kecil sulit disentuh; potongan yang ditunjuk disorot. */
+  function pasangDiagramKas() {
+    var kotak = $('diagram-kas');
+    if (!kotak) return;
+    var tombol = kotak.querySelector('button'), terpilih = null;
+    // Dicari dari posisi mendatar, supaya ketukan sedikit di atas/bawah garis tetap mengenai potongannya.
+    var nomor = function (e) {
+      if (e.type === 'click' && !e.detail) return null; // dari keyboard: tidak ada posisi
+      var kena = Array.prototype.filter.call(kotak.querySelectorAll('[data-bagian]'), function (el) { return el.getBoundingClientRect().left <= e.clientX; }).pop();
+      return kena ? kena.getAttribute('data-bagian') : null;
+    };
+    var sorot = function (n) {
+      Array.prototype.forEach.call(kotak.querySelectorAll('[data-ket]'), function (el) { el.classList.toggle('sorot', el.getAttribute('data-ket') === n); });
+    };
+    tombol.onclick = function (e) {
+      var n = nomor(e), buka = !kotak.classList.contains('buka') || n !== terpilih;
+      terpilih = buka ? n : null;
+      bukaDiagramKas(buka); sorot(terpilih);
+    };
+    tombol.onmousemove = function (e) { sorot(nomor(e)); };
+    kotak.onmouseleave = function () { sorot(kotak.classList.contains('buka') ? terpilih : null); };
+  }
+  function bukaDiagramKas(buka) {
+    var kotak = $('diagram-kas');
+    if (!kotak) return;
+    kotak.classList.toggle('buka', buka);
+    kotak.querySelector('button').setAttribute('aria-expanded', String(buka));
   }
   function akhirTampil(r) { return r.akhir > S.data.hariIni ? S.data.hariIni : r.akhir; }
   function kartuAngka(t, r) {
@@ -1392,7 +1430,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
       '<button type="button" class="tautan" data-ke-tab="setor">Lihat rincian Setor Cash ' + ikon('panah', 14) + '</button></div>';
 
     return kartuAngka(sk.total, r) + '<div class="grid grid-utama">' +
-      '<div class="card"><h2>Saldo per Jenis Kas <small>Klik nama kas untuk rincian arus</small></h2>' + kas + '</div>' +
+      '<div class="card"><h2>Saldo per Jenis Kas <small>Klik diagram untuk persentase, klik nama kas untuk rincian arus</small></h2>' + kas + '</div>' +
       '<div class="grid"><div class="card"><h2>Posisi Keuangan <small>Per ' + esc(tgl(akhirTampil(r))) + '</small></h2>' + posisi + '</div>' + cek + '</div></div>' +
       kartuRutin() +
       '<div class="grid grid-2">' +
@@ -1856,6 +1894,7 @@ if (typeof module !== 'undefined') module.exports = Logic;
       el.onchange = function () { S.bulanRutin = el.value; render(); };
     });
     pasangGeser();
+    pasangDiagramKas();
     var qurban = $('pilih-qurban');
     if (qurban) qurban.onchange = function () { S.qurban = qurban.value; simpan('qurban', S.qurban); S.batas = BATAS_AWAL; render(true); };
     var kelompok = $('pilih-isrun');
@@ -1907,6 +1946,8 @@ if (typeof module !== 'undefined') module.exports = Logic;
   $('tabs').addEventListener('scroll', tandaiGeser, { passive: true });
   window.addEventListener('resize', tandaiGeser);
   window.addEventListener('resize', pulihkanPanel);
+  document.addEventListener('click', function (e) { if (!e.target.closest('#diagram-kas')) bukaDiagramKas(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bukaDiagramKas(false); });
 
   muat();
 })();
